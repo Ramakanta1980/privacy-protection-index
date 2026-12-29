@@ -1,0 +1,41 @@
+question,q_text,choice,count,pct,pooled_n
+Q1,Industry sector,BFSI (incl. payments),14,25.9,54
+Q1,Industry sector,Healthcare & pharma,4,7.4,54
+Q1,Industry sector,Consumer products/retail/e-commerce,2,3.7,54
+Q1,Industry sector,Other (education/legal/IT),34,63.0,54
+Q2,Privacy frameworks used,NIST Privacy Framework,7,13.2,53
+Q2,Privacy frameworks used,GDPR,21,39.6,53
+Q2,Privacy frameworks used,ISO/IEC 27701:2025,13,24.5,53
+Q2,Privacy frameworks used,Other,12,22.6,53
+Q3,Org:Tech weighting preference,60:40,17,32.1,53
+Q3,Org:Tech weighting preference,70:30,13,24.5,53
+Q3,Org:Tech weighting preference,50:50,14,26.4,53
+Q3,Org:Tech weighting preference,40:60,9,17.0,53
+Q4,Privacy-by-Design in SDLC,Consistently across all SDLC,34,65.4,52
+Q4,Privacy-by-Design in SDLC,In some projects/stages,9,17.3,52
+Q4,Privacy-by-Design in SDLC,Initiated,3,5.8,52
+Q4,Privacy-by-Design in SDLC,Not sure,6,11.5,52
+Q5,Maturity levels & PPI ranges appropriateness,Appropriate as proposed,24,45.3,53
+Q5,Maturity levels & PPI ranges appropriateness,"Appropriate, ranges need adjustment",12,22.6,53
+Q5,Maturity levels & PPI ranges appropriateness,Optimising range 80-100,5,9.4,53
+Q5,Maturity levels & PPI ranges appropriateness,Not sure,12,22.6,53
+Q6,Main challenges,No standardized framework/KPIs,11,21.2,52
+Q6,Main challenges,Hard to evaluate org+tech controls,22,42.3,52
+Q6,Main challenges,Limited visibility into posture,10,19.2,52
+Q6,Main challenges,Insufficient privacy resources,9,17.3,52
+Q7,Quantitatively-managed governance,"Yes, fully",22,43.1,51
+Q7,Quantitatively-managed governance,"Yes, partially",15,29.4,51
+Q7,Quantitatively-managed governance,No,9,17.6,51
+Q7,Quantitatively-managed governance,Not sure,5,9.8,51
+Q8,Privacy team leadership,Led by DPO,31,58.5,53
+Q8,Privacy team leadership,Led by CISO,8,15.1,53
+Q8,Privacy team leadership,Led by another role,8,15.1,53
+Q8,Privacy team leadership,No dedicated team,6,11.3,53
+Q9,AI governance,Dedicated AI governance team,25,47.2,53
+Q9,AI governance,Assigned to existing team,19,35.8,53
+Q9,AI governance,No,7,13.2,53
+Q9,AI governance,Not sure,2,3.8,53
+Q10,Progress measurement,"Defined quantitative metrics, reviewed",29,53.7,54
+Q10,Progress measurement,"Some activities, limited metrics",13,24.1,54
+Q10,Progress measurement,Informal/occasional review,7,13.0,54
+Q10,Progress measurement,No systematic measurement,5,9.3,54

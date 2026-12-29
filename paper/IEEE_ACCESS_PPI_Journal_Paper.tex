@@ -1,0 +1,821 @@
+\documentclass{ieeeaccess}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{url}
+\usepackage{bm}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+\vol{XX}
+\year{2026}
+\history{Date of publication xxxx 00, 0000, date of current version xxxx 00, 0000.}
+\doi{10.1109/ACCESS.2026.XXXXXXX}
+
+\title{Beyond Compensatory Averaging: A Pre-Fusion Statutory-Gated Privacy Protection Index}
+
+\author{\uppercase{Ramakanta Mohapatra}\authorrefmark{1},
+\uppercase{Sapna Vikram Mewundi}\authorrefmark{1}, AND
+\uppercase{Prasad B. Honnavalli}\authorrefmark{1}}
+
+\address[1]{PESU Centre for Information Security, Forensics and Cyber Resilience (C-ISFCR), Department of Computer Science and Engineering, PES University, Bengaluru 560085, India (e-mail: Ramakantam@yahoo.com, sapnavm@pes.edu, prasadhb@pes.edu)}
+
+\tfootnote{This research was conducted at the PESU Centre for Information Security, Forensics and Cyber Resilience (C-ISFCR), Department of Computer Science and Engineering, PES University, Bengaluru, India.}
+
+\markboth
+{Mohapatra \headeretal: Beyond Compensatory Averaging: A Pre-Fusion Statutory-Gated Privacy Protection Index}
+{Mohapatra \headeretal: Beyond Compensatory Averaging: A Pre-Fusion Statutory-Gated Privacy Protection Index}
+
+\corresp{Corresponding author: Ramakanta Mohapatra (e-mail: Ramakantam@yahoo.com).}
+
+\begin{abstract}
+Existing privacy assessments either rely on self-reported governance or scan technical controls in isolation, and additive aggregation allows strengths in one channel to mask statutory deficits in the other. This paper presents the Privacy Protection Index (PPI), a dual-channel framework that applies a \emph{pre-fusion statutory gate} ($G_i = \min(S_i^{\text{org}}, S_i^{\text{tech}})$) across legally mandatory domains ($D_{01}$--$D_{04}$) and scope-conditional obligations (Significant Data Fiduciary DPO appointment; children's verifiable consent) before fusing organizational and technical evidence on a unified $100 - \text{Risk}$ maturity scale. The framework enforces \emph{Undetermined} blocking on missing mandatory evidence, corrects questionnaire skip-logic bias, and provides HMAC-SHA256-authenticated host telemetry. Across independent stress tests ($1{,}000$ Uniform and $1{,}000$ Beta-distributed scenarios), pre-fusion gating eliminates intra-domain masking missed by weighted sums, geometric means, harmonic means, Mazziotta--Pareto penalties, and fused-score ELECTRE/post-fusion vetoes (which miss 19.2\%--88.7\% of channel deficits under Uniform sampling and 57.5\%--100.0\% under Beta sampling, plus 14.4\% of severe $<25$ deficits for fused-score vetoes), and remains invariant across $\alpha \in [0.4, 0.8]$. Sensitivity analyses clarify the rationale for the gate threshold ($\tau = 40$), coverage threshold ($c_{\min} = 0.50$), and 95-point design ceiling. Finally, an audit of 138 public websites highlights key prototype data-quality constraints---including zero non-development server scans and single-tenant governance records. To externally exercise the Server Risk Index on live infrastructure, we add a passive, reproducible configuration survey of 58 of 60 sampled production websites (mean SRI 71.9; 91.4\% negotiate TLS 1.3 yet 8.6\% still accept deprecated TLS 1.0/1.1), and establish verifiable download provenance through a client-side SHA-256 record for every analyst export. Both strengthen, but do not replace, the multi-organization blinded expert-validation protocol required before making empirical efficacy claims.
+\end{abstract}
+
+\begin{keywords}
+Data Privacy, Digital Personal Data Protection (DPDP) Act, General Data Protection Regulation (GDPR), Multi-Criteria Decision Making (MCDM), Pre-Fusion Statutory Gating, Privacy Protection Index (PPI), Security Observability, Statutory Readiness.
+\end{keywords}
+
+\titlepgskip=-21pt
+
+\maketitle
+
+\section{Introduction}
+\label{sec:introduction}
+\PARstart{M}{odern} data protection regimes---including the EU General Data Protection Regulation (GDPR)~\cite{gdpr2016}, the California Consumer Privacy Act (CCPA)~\cite{ccpa2018}, and India's Digital Personal Data Protection (DPDP) Act 2023~\cite{dpdp2023} together with the DPDP Rules 2025~\cite{dpdp_rules2025}---require demonstrable adherence to purpose limitation, lawful consent, notice transparency, security safeguards, and enforceable individual rights~\cite{acquisti2015,cavoukian2009}. Yet existing privacy evaluations remain fragmented across three failure modes:
+\begin{enumerate}
+    \item \textbf{Subjective Qualitative Audits:} Frameworks such as the NIST Privacy Framework~\cite{nist_privacy} and AICPA/CICA GAPP~\cite{aicpa_pmm} rely on periodic self-attestations susceptible to optimism bias and disconnected from live web infrastructure.
+    \item \textbf{Isolated Technical Scanners:} Tools such as Mozilla Observatory~\cite{mozilla_obs}, Qualys SSL Labs~\cite{qualys}, and OpenWPM~\cite{englehardt2016} assess transport, header, or cookie artifacts without evaluating legal governance~\cite{matte2020,trevisan2019}.
+    \item \textbf{Compensatory Aggregation in MCDM:} Linear additive models such as AHP~\cite{saaty1988} and weighted sums~\cite{triantaphyllou2000} allow strong technical controls to compensate for absent lawful basis, consent, or notice disclosures. Classical non-compensatory methods---notably ELECTRE veto thresholds~\cite{roy1991} and non-compensatory composite indices~\cite{mazziotta2022,mariani2024}---address imbalance mathematically, yet have not been coupled with pre-fusion channel-level statutory gating across governance surveys and automated telemetry.
+\end{enumerate}
+
+To address this gap, we introduce the \textbf{Privacy Protection Index (PPI)}, developed at the PESU Centre for Information Security, Forensics and Cyber Resilience (C-ISFCR), PES University. All indices share a unified risk-inverted maturity polarity ($100 - \text{Risk}$, higher is better).
+
+\subsection{Research Contributions}
+This paper makes three focused contributions:
+\begin{enumerate}
+    \item \textbf{Pre-Fusion Statutory Gating:} We formulate and implement a pre-fusion statutory gate ($G_i = \min(S_i^{\text{org}}, S_i^{\text{tech}})$) over legally mandatory domains ($D_{01}$--$D_{04}$) and scope-conditional critical controls (e.g., SDF-only DPO under DPDP Sec.~10; children's consent under Sec.~9), enforcing an \emph{Undetermined} output when mandatory evidence is missing so neither omissions nor opposing-channel strengths can mask statutory deficits.
+    \item \textbf{Dual-Channel Index with Domain-Preserving Weights:} We define a hierarchical, domain-preserving aggregation that fuses organizational governance (TOM v2 graded-exposure controls) and four automated technical streams (WRI, CRI, SRI, PNI) without parameter-count distortion, using baseline statutory-prior weights robust to $\pm 20\%$ perturbation (with a future two-round Delphi calibration protocol included).
+    \item \textbf{Structured Evaluation and Baseline Comparison:} We benchmark the pre-fusion gate against weighted sum, geometric mean, ELECTRE-style veto, and post-fusion gating across five consistent synthetic profiles and 50 scenarios (plus $\pm 20\%$ Monte Carlo stability and $\alpha \in [0.4, 0.8]$ sweeps), audit deduplicated prototype web telemetry (138 public hosts), and specify the blinded expert-validation protocol required for empirical field claims.
+\end{enumerate}
+
+\section{Regulatory Foundations and Related Work}
+\label{sec:related_work}
+
+\subsection{Statutory Mandates and Phased DPDP Enforcement}
+Under GDPR~\cite{gdpr2016} (Articles 5, 6, 12--22, 25, 32, 33, 37--39, 44--49) and CCPA/CPRA~\cite{ccpa2018}, obligations are currently enforceable. In India, the \textbf{DPDP Act 2023}~\cite{dpdp2023} is operationalized by the \textbf{DPDP Rules 2025} (MeitY, G.S.R.\ 846(E), notified 13 November 2025)~\cite{dpdp_rules2025}:
+\begin{itemize}
+    \item \textbf{Key Statutory Distinctions:} Sec.~4--6 govern lawful basis, consent, and notice (with standalone itemized notice specified in \textbf{Sec.~6(3) and Rule~3}); Sec.~8(3), 8(5), 8(6), and 8(7) govern accuracy, reasonable security safeguards, breach intimation (\textbf{Rule~7}: without delay plus a detailed report within \textbf{72 hours} to the Data Protection Board of India), and erasure; Sec.~9 governs children's data; \textbf{Sec.~10} applies DPO and DPIA duties specifically to Significant Data Fiduciaries (SDFs); and \textbf{Sec.~16(1)} empowers the Central Government to \emph{restrict} cross-border transfers to notified territories (negative list, not a whitelist).
+    \item \textbf{Phased Commencement:} DPBI constitution began 13 November 2025; Consent Manager provisions commence 13 November 2026; core Data Fiduciary duties (Rules~3, 7, Sec.~4--16, penalties) commence \textbf{13 May 2027}. All DPDP observations here therefore reflect \emph{pre-enforcement readiness}, not active violations~\cite{bareh2024}.
+\end{itemize}
+
+\subsection{Maturity Models and Automated Measurement (2016--2025)}
+Qualitative standards---NIST Privacy Framework v1.0~\cite{nist_privacy}, AICPA/CICA GAPP~\cite{aicpa_pmm}, CMMI v2.0~\cite{cmmi2018}, and standalone \textbf{ISO/IEC 27701:2025}~\cite{iso27701}---provide governance structure without continuous automated telemetry or formal non-compensatory scoring. Earlier web measurement and policy-analysis efforts included OpenWPM~\cite{englehardt2016}, PrivacyScore~\cite{maass2017}, Westin's attitudinal indices~\cite{kumaraguru2005}, Privacy Calculus~\cite{dinev2006}, Solove's taxonomy~\cite{solove2006}, GDPR certification critiques~\cite{lachaud2020}, session-security surveys~\cite{calzavara2017}, and early policy/cookie studies~\cite{anton2002,wilson2016,harkous2018,degeling2019,matte2020,sanchez2021}.
+
+Recent work (2022--2025) has advanced four directly relevant threads:
+\begin{itemize}
+    \item \textbf{LLM-Based Privacy Policy Analysis:} Rodriguez et al.~\cite{rodriguez2024} showed LLMs exceed 93\% F1 on OPP-115 and MAPP extraction tasks. Chanenson et al.~\cite{chanenson2025} fine-tuned LLMs on 21,000+ GKC-CI annotations ($\sim$90\% accuracy), and Xie et al.~\cite{xie2025} scaled multi-law LLM clause auditing across 100,000+ websites.
+    \item \textbf{Cookie Consent Measurement \& Dark Patterns:} Bollinger et al.~\cite{bollinger2022} automated GDPR cookie-consent violation detection via ML classification; Khandelwal et al.~\cite{khandelwal2023} built \emph{CookieEnforcer} for automated notice interaction; Demir et al.~\cite{demir2024} measured banner-interaction tools at scale; Bielova et al.~\cite{bielova2024} quantified dark-pattern impacts on user consent; and Bouhoula et al.~\cite{bouhoula2024} coupled NLP with interactive crawling to expose ignored opt-outs.
+    \item \textbf{Automated Privacy Compliance \& DPDP:} Chhetri et al.~\cite{chhetri2022} proposed semantic consent modeling for GDPR verification, Manandhar et al.~\cite{manandhar2024} introduced ARCBert to map multi-jurisdictional legal text into queryable disclosures, and Bareh~\cite{bareh2024} examined operational implications of India's DPDP Act 2023.
+    \item \textbf{Non-Compensatory Composite Indicators:} Beyond ELECTRE veto thresholds~\cite{roy1991}, Mazziotta and Pareto~\cite{mazziotta2022} formalized balanced non-compensatory composite indexing via performance intervals, and Mariani et al.~\cite{mariani2024} introduced penalized power means to control compensability across sub-indicators.
+\end{itemize}
+
+\subsection{Comparative Feature Analysis and Non-Compensatory Novelty}
+Table~\ref{tab:comparison} contrasts PPI against representative frameworks, including \textbf{PrivacyScore}~\cite{maass2017} and Qualys SSL Labs' partial TLS grade caps/auto-fail rules. Because scans run when invoked or on configurable schedules rather than via live kernel streaming, PPI telemetry is reported accurately as \emph{On-demand / Sched.}
+
+Critically, non-compensatory decision rules themselves are not new. Table~\ref{tab:noncomp_novelty} isolates how PPI~v3 differs architecturally from classical non-compensatory aggregators---specifically ELECTRE veto thresholds~\cite{roy1991}, the Mazziotta--Pareto penalty approach~\cite{mazziotta2022}, penalized power means~\cite{mariani2024}, and fused-score post-fusion gating. The distinction lies in \emph{where} the veto fires (per-channel, \emph{before} intra-domain fusion), \emph{how} missing mandatory evidence is treated (hard \emph{Undetermined} blocking instead of silent renormalization), and \emph{how} scope-conditional statutory rules bind inside a dual-channel portal.
+
+\begin{table*}[htbp]
+\caption{Feature Comparison Between PPI and Existing Assessment Frameworks}
+\label{tab:comparison}
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}lcccccc@{}}
+\toprule
+\textbf{Framework} & \textbf{Gov.\ Audit} & \textbf{Auto.\ Web Scan} & \textbf{Host Telem.} & \textbf{Weighting} & \textbf{Non-Comp.\ Gate} & \textbf{Cont.\ Telem.} \\
+\midrule
+NIST Privacy Framework~\cite{nist_privacy} & Yes & No & No & None (Qual.) & No & No \\
+ISO/IEC 27701:2025~\cite{iso27701} & Yes & No & No & None (Checklist) & No & No \\
+AICPA/CICA GAPP~\cite{aicpa_pmm} & Yes & No & No & None (Binary) & No & No \\
+Mozilla Observatory~\cite{mozilla_obs} & No & Yes & No & Heuristic & No & On-demand \\
+Qualys SSL Labs~\cite{qualys} & No & Yes (TLS) & No & Heuristic & Partial (Caps/F) & On-demand \\
+OpenWPM~\cite{englehardt2016} & No & Yes (Cookies) & No & Statistical & No & Batch \\
+PrivacyScore~\cite{maass2017} & No & Yes (Web/TLS) & No & Rule-based & No & Batch / On-demand \\
+\textbf{Proposed PPI (v3)} & \textbf{Yes (8 Dom.)} & \textbf{Yes (WRI/CRI/PNI)} & \textbf{Yes (SRI)} & \textbf{Statutory Prior} & \textbf{Pre-Fusion (40)} & \textbf{On-demand / Sched.} \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{table}[htbp]
+\caption{Architectural Distinction vs.\ Existing Non-Compensatory Methods}
+\label{tab:noncomp_novelty}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{1.95cm}>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X@{}}
+\toprule
+\textbf{Property} & \textbf{ELECTRE~\cite{roy1991}} & \textbf{MPI / PPM~\cite{mazziotta2022,mariani2024}} & \textbf{Post-Gate} & \textbf{PPI v3} \\
+\midrule
+Pre-fusion channel veto & No (fused) & No (penalty) & No (fused) & \textbf{Yes ($G_i$)} \\
+Missing mand.\ blocking & No & No & Partial & \textbf{Yes (Undet.)} \\
+Scope-cond.\ legal rules & No & No & No & \textbf{Yes (SDF/Ch.)} \\
+Skip-logic penalty fix & N/A & N/A & No & \textbf{Yes ($E=1$)} \\
+Dual-channel web+host & No & No & Yes & \textbf{Yes (5 str.)} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Baseline Domain Weights and Practitioner Survey}
+\label{sec:delphi}
+
+\subsection{Baseline Statutory-Prior Weights and Planned Delphi Calibration}
+Table~\ref{tab:delphi_stats} lists the eight statutory privacy domains, their \textbf{baseline author-assigned statutory-prior weights} $w_i$ ($\sum w_i = 1.00$), and mapped control counts ($m_i$, total 91). \emph{Control-count nomenclature:} four distinct control-related counts appear in this paper and denote different artifacts, not conflicting totals---(i) the \textbf{91} per-domain mapped governance controls summed here in Table~\ref{tab:delphi_stats}; (ii) the \textbf{40} graded-exposure items of the redesigned organizational questionnaire (TOM~v2, \texttt{tom\_questions\_v2.py}); (iii) the \textbf{48} binary responses already collected under the \emph{legacy} prototype questionnaire, which must be re-administered under TOM~v2 (Section~\ref{sec:formulation}); and (iv) the \textbf{97}-parameter cross-stream catalogue spanning the organizational channel \emph{and} the four automated technical streams (WRI/CRI/SRI/PNI; Supplement~S6). No two of these denote the same set. \emph{Integrity disclosure:} Earlier drafts referred to an $N=18$ two-round Delphi panel ($W = 0.54 \to 0.82$, Cronbach's $\alpha = 0.89$); because no raw Round~1/Round~2 domain-ranking sheets exist in the archived dataset (only the 10-item general SurveyMonkey exports below were collected), those unverified panel statistics have been \textbf{withdrawn}. To calibrate these baseline weights rigorously in follow-on work, \texttt{study\_kit/} provides a ready-to-run two-round Delphi protocol~\cite{dalkey1969} (Round~1 and Round~2 panelist instruments, a blank 18-panelist sheet, and a tie-corrected Kendall's $W$ / consensus scorer~\cite{kendall1939}) reporting per-domain medians, IQRs, Round~1$\to$Round~2 shifts, dropout counts, pre-set consensus criteria, and conflict disclosures.
+
+\begin{table*}[htbp]
+\caption{Baseline Statutory-Prior Domain Weights ($w_i$), Control Counts ($m_i$), and Pre-Fusion Statutory Gating Rationale}
+\label{tab:delphi_stats}
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xccl>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{ID} & \textbf{Domain Scope} & \textbf{Weight} $\bm{w_i}$ & \textbf{Ctl.\ (}$\bm{m_i}$\textbf{)} & \textbf{Pre-Fusion Gate} & \textbf{Statutory Basis (DPDP 2023 / Rules 2025 \& GDPR)} \\
+\midrule
+$D_{01}$ & Data Collection & 0.15 & 15 & \textbf{Yes} & DPDP Sec.\ 4--6, 9 (children); GDPR Art.\ 5(1)(a)--(c), 6, 8 \\
+$D_{02}$ & Data Subject Rights & 0.15 & 5 & \textbf{Yes} & DPDP Sec.\ 6(4), 11--14; GDPR Art.\ 15--22 \\
+$D_{03}$ & Transparency & 0.15 & 11 & \textbf{Yes} & DPDP Sec.\ 5, 6(3), Rule 3; GDPR Art.\ 12--14 \\
+$D_{04}$ & Security Safeguards & 0.10 & 40 & \textbf{Yes} & DPDP Sec.\ 8(5); GDPR Art.\ 32 \\
+$D_{05}$ & Storage Limitation & 0.10 & 3 & -- & DPDP Sec.\ 8(7), Rule 8; GDPR Art.\ 5(1)(e), 17 \\
+$D_{06}$ & Accuracy & 0.10 & 1 & -- & DPDP Sec.\ 8(3); GDPR Art.\ 5(1)(d) \\
+$D_{07}$ & Accountability & 0.20 & 11 & Cond.\ (SDF DPO) & DPDP Sec.\ 8(6)/Rule 7 (72\,h), Sec.\ 10 (SDF); GDPR Art.\ 33, 37--39 \\
+$D_{08}$ & Data Transfer & 0.05 & 5 & -- & DPDP Sec.\ 16(1) (negative list); GDPR Art.\ 44--49 \\
+\midrule
+\multicolumn{6}{@{}l@{}}{\scriptsize \emph{Note:} Weights are baseline author-assigned priors ($\sum w_i = 1.00$), pending formal two-round Delphi calibration (\texttt{study\_kit/compute\_delphi\_stats.py}).} \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Practitioner Survey ($N=54$) and Channel Weight $\alpha$}
+The sole collected survey dataset is an anonymous 10-item SurveyMonkey study ($N=54$ across Group~1 [$n=2$], Group~2 [$n=2$], Group~3 [$n=4$], Group~4 [$n=13$], Group~5 [$n=4$], Group~6 [$n=13$], and unlabeled general [$n=16$]; Table~\ref{tab:survey_validation}). All seven collectors answered the \emph{same} \texttt{Q1--Q10} questionnaire (note that Group~6 does not contain separate Delphi domain-ranking data). On Q3 ($n=53$), \textbf{60:40} was the modal response (17/53, 32.1\%; 56.6\% favored 60:40 or 70:30), \textbf{but the survey does not statistically support 60:40} ($\chi^2 = 2.47$, $p = 0.48$, and 60:40 was named in the question stem). Accordingly, $\alpha = 0.60$ is treated strictly as a \emph{policy baseline}, and Section~\ref{sec:case_studies} reports sensitivity across $\alpha \in \{0.4, 0.5, 0.6, 0.7, 0.8\}$. By contrast, Q5 ($n=53$) showed significant preference ($\chi^2 = 14.09$, $p = 0.0028$): 67.9\% (36/53, binomial $p = 0.013$) endorsed the five-tier L1--L5 structure with the 95-point design ceiling. The seven raw SurveyMonkey collector exports are archived, and every statistic in Table~\ref{tab:survey_validation} is independently reproduced from them by a released recovery-and-analysis script (Section~\ref{sec:threats}), fixing the survey channel to its primary source.
+
+\begin{table}[htbp]
+\caption{Summary of Anonymous Multi-Group Survey Outcomes ($N=54$)}
+\label{tab:survey_validation}
+\centering
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}l>{\raggedright\arraybackslash}Xc@{}}
+\toprule
+\textbf{Item} & \textbf{Key Finding} & \textbf{Share} \\
+\midrule
+Q3 (Org./Tech.) & 60:40 modal; \emph{n.s.} vs.\ uniform ($p=0.48$) & 32.1\% (17/53) \\
+Q5 (L1--L5 / 95) & 5-tier endorsed ($\chi^2=14.09, p=0.0028$) & 67.9\% (36/53) \\
+Q6 (Challenge) & Joint org./tech.\ evaluation ($p=0.037$) & 42.3\% (22/52) \\
+Q4 (PbD in SDLC) & Applied consistently across SDLC & 65.4\% (34/52) \\
+Q2 (Frameworks) & GDPR (39.6\%) \& ISO 27701:2025 (24.5\%) & 64.2\% (34/53) \\
+Q8 (Leadership) & Led by Data Protection Officer (DPO) & 58.5\% (31/53) \\
+Q10 (KPIs) & Regularly reviewed quantitative KPIs & 53.7\% (29/54) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Statutory Control Mapping (Corrected DPDP Legal Basis)}
+Table~\ref{tab:sample_controls} gives representative controls with corrected DPDP Act 2023 and DPDP Rules 2025 citations. Breach handling is consolidated strictly under $\bm{D_{07}}$ \textbf{(Accountability)} throughout the revised specification (noting the legacy prototype TOM sheet placed 3 breach questions in $D_{04}$). Under \textbf{TOM v2} (Supplement~S5), every domain requires at least 4--5 organizational controls (expanding $D_{02}, D_{05}, D_{06}, D_{08}$ from 1 control each) scored on a 5-level graded exposure scale $E \in \{0.00, 0.25, 0.50, 0.75, 1.00\}$ (hence several domains in Table~\ref{tab:delphi_stats} still show legacy mapped counts below the TOM~v2 per-domain minimum, pending the re-administration below). Existing prototype questionnaires ($n=48$ binary responses) must be re-administered under TOM v2 before empirical field reporting.
+
+\begin{table*}[htbp]
+\caption{Representative Privacy Controls and Corrected Statutory References (DPDP Act 2023 / Rules 2025 and GDPR)}
+\label{tab:sample_controls}
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}lp{2.8cm}>{\raggedright\arraybackslash}Xcc@{}}
+\toprule
+\textbf{ID} & \textbf{Domain} & \textbf{Operational Requirement} & \textbf{DPDP 2023 / Rules} & \textbf{GDPR} \\
+\midrule
+$c_{1.1}$* & $D_{01}$: Collection & Personal data collected strictly for specified lawful purpose; consent acquired prior to processing. & Sec.\ 4--6(1) & Art.\ 5(1)(b)--(c), 6 \\
+$c_{1.4}$* & $D_{01}$: Collection & Verifiable parental consent prior to processing children's data (gated when applicable). & Sec.\ 9(1) & Art.\ 8 \\
+$c_{2.1}$* & $D_{02}$: Rights & Data principals can access summaries and request correction, completion, or erasure. & Sec.\ 11--12 & Art.\ 15--17 \\
+$c_{2.3}$* & $D_{02}$: Rights & Consent can be withdrawn with ease comparable to giving consent. & Sec.\ 6(4) & Art.\ 7(3) \\
+$c_{3.1}$* & $D_{03}$: Transparency & Standalone, itemized privacy notice presented clearly at or before consent request. & Sec.\ 6(3), Rule 3 & Art.\ 12--14 \\
+$c_{3.4}$* & $D_{03}$: Transparency & Privacy notice offered in English \emph{or} any language in the Eighth Schedule. & Sec.\ 5(3) & Art.\ 12(1) \\
+$c_{4.1}$* & $D_{04}$: Security & Personal data protected at rest and in transit via strong encryption (e.g., AES-256-GCM / TLS 1.3). & Sec.\ 8(5) & Art.\ 32(1)(a) \\
+$c_{4.3}$* & $D_{04}$: Security & Least-privilege access control and multi-factor authentication on personal-data stores. & Sec.\ 8(5) & Art.\ 32(1)(b) \\
+$c_{5.2}$ & $D_{05}$: Storage & Defined retention schedules and automated purge upon purpose fulfillment or erasure. & Sec.\ 8(7), 12(1) & Art.\ 5(1)(e), 17 \\
+$c_{6.1}$ & $D_{06}$: Accuracy & Personal data used for decisions or disclosures maintained accurate, complete, and updated. & Sec.\ 8(3) & Art.\ 5(1)(d) \\
+$c_{7.1}$ & $D_{07}$: Accountability & DPO appointed \emph{for Significant Data Fiduciaries (SDFs) only} with executive reporting line. & Sec.\ 10(2)(a) & Art.\ 37--39 \\
+$c_{7.4}$ & $D_{07}$: Accountability & Breach intimation to DPBI and affected principals without delay; detailed report within 72\,h (GDPR: 72\,h). & Sec.\ 8(6), Rule 7 & Art.\ 33 \\
+$c_{8.2}$ & $D_{08}$: Transfer & Cross-border transfers avoid Central Government negative-list restricted territories. & Sec.\ 16(1) & Art.\ 44--49 \\
+\bottomrule
+\multicolumn{5}{@{}l@{}}{\scriptsize *Mandatory pre-fusion gated domains ($\mathcal{C}_{\text{stat}} = \{D_{01}, D_{02}, D_{03}, D_{04}\}$); $c_{1.4}$ gated when children's data applies; $c_{7.1}$ gated only for SDFs.} \\
+\end{tabularx}
+\end{table*}
+
+\section{Mathematical Model (v2026.12-v3)}
+\label{sec:formulation}
+
+\subsection{Unified Polarity, Graded Exposure, and Skip Logic}
+Every stream $t \in \{\text{OMI}, \text{WRI}, \text{CRI}, \text{SRI}, \text{PNI}\}$ and composite PPI uses a \textbf{risk-inverted maturity scale} ($S \in [0, 100]$, higher is better):
+\begin{equation}
+\label{eq:stream_risk}
+\begin{aligned}
+\text{Risk}_{t,A} &= 100 \times \frac{\sum_{j \in A_t} E_{tj} L_{tj} I_{tj} \omega_{tj}}{\sum_{j \in A_t} L_{tj} I_{tj} \omega_{tj}}, \\
+S_{t,A} &= 100 - \text{Risk}_{t,A},
+\end{aligned}
+\end{equation}
+where $E_{tj} \in \{0, 0.25, 0.5, 0.75, 1\}$ (graded TOM v2) or observed automated exposure $[0,1]$, $L_{tj}, I_{tj} \in \{1..5\}$, and $\omega_{tj}$ is the control weight (complete 97-parameter catalogue in Supplement~S6; weights were transcribed from the research group's internal workbook). Streams with observed weight coverage $< 0.50$ are marked \texttt{insufficient}.
+
+\textbf{Corrected Skip Logic:} Under legacy binary OMI, answering \textbf{No} to a primary question removed its sub-questions from the denominator, allowing ``No'' to outscore ``Yes, all sub-questions failed.'' In \texttt{index\_service.py} v2026.12-v3, when a non-inverse primary question is answered \textbf{No}, all skipped sub-questions \emph{remain in the denominator with $E = 1.0$} (verified in unit tests: 50.0 for primary=No vs.\ 62.5 for primary=Yes with three failed sub-questions on equal weights).
+
+\subsection{Hierarchical Domain-Preserving Aggregation}
+Pooling all 91 controls into one global sum distorts the baseline weights under equal $L\cdot I$ from $(15,15,15,10,10,10,20,5)\%$ to $(19.6,6.5,14.3,34.8,2.6,0.9,19.1,2.2)\%$ (inflating $D_{04}$ by $3.5\times$ and collapsing $D_{06}$ below $1\%$). We therefore compute domain subscores $S_{t,i}$ per stream via Eq.~(\ref{eq:stream_risk}), average active technical indices per domain ($T_i \subseteq \{\text{WRI, CRI, SRI, PNI}\}$), fuse per domain with $\alpha = 0.60$, and roll up using normalized baseline weights:
+\begin{equation}
+\label{eq:domain_fusion}
+S_i^{\text{org}} = S_{\text{OMI},i}, \quad S_i^{\text{tech}} = \frac{1}{|T_i|}\sum_{t \in T_i} S_{t,i},
+\end{equation}
+\begin{equation}
+\label{eq:ppi_raw}
+S_i = \alpha S_i^{\text{org}} + (1-\alpha) S_i^{\text{tech}}, \quad \text{PPI}_{\text{raw}} = \frac{\sum_{i \in D_{\text{ass}}} w_i S_i}{\sum_{i \in D_{\text{ass}}} w_i},
+\end{equation}
+falling back to the single available channel when only one stream covers domain $i$ (requiring coverage $\sum_{i \in D_{\text{ass}}} w_i \ge 0.50$).
+
+\subsection{Pre-Fusion Statutory Gate and 95-Point Design Ceiling}
+The mandatory gated domain set is $\mathcal{C}_{\text{stat}} = \{D_{01}, D_{02}, D_{03}, D_{04}\}$, driven by explicit \textbf{statutory legal rationale} rather than an arbitrary numeric criticality threshold: lawful basis/purpose/consent ($D_{01}$, DPDP Sec.~4--6), enforceable principal rights ($D_{02}$, Sec.~6(4), 11--14), itemized notice ($D_{03}$, Sec.~5, 6(3), Rule~3), and reasonable security safeguards ($D_{04}$, Sec.~8(5)) are independent statutory prerequisites. Two scope-conditional critical controls are checked when applicable: \textbf{DPO appointment} ($c_{7.1}$, \emph{SDFs only}, Sec.~10) and \textbf{verifiable parental consent} ($c_{1.4}$, \emph{children's data}, Sec.~9).
+
+Before fusing channels, we compute the minimum-channel score for each domain $i \in \mathcal{C}_{\text{stat}}$:
+\begin{equation}
+\label{eq:prefusion_min}
+G_i = \min\!\left\{ v \in \{S_i^{\text{org}}, S_i^{\text{tech}}\} : v \neq \varnothing \right\},
+\end{equation}
+\begin{equation}
+\label{eq:theta}
+\Theta = \begin{cases}
+\text{Undet.}, & \exists i \in \mathcal{C}_{\text{stat}} : S_i = \varnothing, \\
+1, & \exists i \in \mathcal{C}_{\text{stat}} : G_i \le 40 \\
+   & \quad \lor\; \exists c \in \mathcal{C}_{\text{crit}}^{\text{app}} : E_c = 1, \\
+0, & \text{otherwise.}
+\end{cases}
+\end{equation}
+Unlike prior versions, \emph{Undetermined} is \textbf{enforced in code} (\texttt{status="undetermined"}, \texttt{score=None}) so missing mandatory evidence cannot evade gating. Applying the \textbf{95-point design ceiling} (acknowledging residual risk~\cite{saltzer1975}) and unified pass/gate threshold \textbf{40.0} (continuous tiers: L1 $[0,20]$, L2 $(20,40]$, L3 $(40,60]$, L4 $(60,80]$, L5 $(80,95]$):
+\begin{equation}
+\label{eq:gating}
+\begin{aligned}
+\text{PPI}_{\text{cap}} &= \min(\text{PPI}_{\text{raw}}, 95.0), \\
+\text{PPI}_{\text{final}} &= \begin{cases}
+\text{None}, & \Theta = \text{Undet.}, \\
+\min(\text{PPI}_{\text{cap}}, 40.0), & \Theta = 1, \\
+\text{PPI}_{\text{cap}}, & \Theta = 0.
+\end{cases}
+\end{aligned}
+\end{equation}
+To avoid uninformative ties at $40.0$, the engine always reports \texttt{ungated\_\allowbreak ppi} ($\text{PPI}_{\text{raw}}$) and \texttt{failed\_\allowbreak mandatory\_\allowbreak count} alongside $\text{PPI}_{\text{final}}$.
+
+\textbf{Proposition 1.} When $\Theta = 1$ and $\text{PPI}_{\text{cap}} > 40.0$, $\text{PPI}_{\text{final}} = 40.0$, with zero marginal gain from improving non-failing channels. \emph{Proof.} By Eq.~(\ref{eq:gating}), $\Theta = 1$ gives $\text{PPI}_{\text{final}} = \min(\text{PPI}_{\text{cap}}, 40.0)$, which equals $40.0$ whenever $\text{PPI}_{\text{cap}} > 40.0$. This value is constant in every non-failing domain score $S_i$, so $\partial \text{PPI}_{\text{final}} / \partial S_i = 0$ for all $i \notin F$. $\square$
+
+\textbf{Proposition 2.} For any scored output, $100 - \text{PPI}_{\text{final}} \ge 5.0\%$. \emph{Proof.} $\text{PPI}_{\text{cap}} = \min(\text{PPI}_{\text{raw}}, 95.0) \le 95.0$, and gating is non-increasing ($\text{PPI}_{\text{final}} \le \text{PPI}_{\text{cap}}$), hence $\text{PPI}_{\text{final}} \le 95.0$ and $100 - \text{PPI}_{\text{final}} \ge 5.0\%$. $\square$
+
+\textbf{Design Parameter Rationale ($\tau = 40$, $C = 95$, $c_{\min} = 0.50$):} All three structural thresholds are explicit design conventions rather than empirically fitted constants, evaluated via sensitivity sweeps in Section~\ref{sec:case_studies}:
+\begin{itemize}
+    \item \emph{Gate threshold $\tau = 40.0$:} Aligns with the CMMI/PMM L2$\to$L3 boundary separating ad-hoc/basic practices ($\le 40$) from repeatable, defined institutional processes ($>40$); Section~\ref{sec:case_studies} shows intra-domain masking peaks near $\tau \in [35, 40]$.
+    \item \emph{Design ceiling $C = 95.0$:} A conservative L5 messaging convention avoiding ``100\% immune'' claims in distributed systems~\cite{saltzer1975} (endorsed in Survey Q5, $p=0.0028$). It does \emph{not} affect prototype or random-corpus rankings (0/147 snapshots and 0.00\% of 2,000 random scenarios reach $\ge 90$).
+    \item \emph{Coverage threshold $c_{\min} = 0.50$:} Set immediately below the sum of mandatory domain weights ($\sum_{i=1}^{4} w_i = 0.55$), ensuring any evaluation covering all mandatory domains remains scorable while rejecting sparse single-domain snapshots.
+\end{itemize}
+
+\begin{algorithm}[htbp]
+\caption{Pre-Fusion Statutory-Gated PPI (v2026.12-v3)}
+\label{alg:ppi}
+\begin{algorithmic}[1]
+\REQUIRE Streams $\mathcal{E} \subseteq \{\text{OMI, WRI, CRI, SRI, PNI}\}$, weights $\{w_i\}$, $\mathcal{C}_{\text{stat}}=\{D_{01}..D_{04}\}$, flags $(\text{sdf}, \text{children})$, critical exposures $\mathcal{C}_{\text{crit}}$, $\alpha=0.60$.
+\ENSURE $(\text{PPI}_{\text{final}}, \text{ungated\_ppi}, \text{failed\_count}, \text{status})$.
+\FOR{$i \in \{D_{01}, \dots, D_{08}\}$}
+    \STATE Compute $S_{\text{OMI},i}$ and $\{S_{t,i}\}$ (coverage $\ge 0.50$) via Eq.~(\ref{eq:stream_risk});
+    \STATE Set $S_i^{\text{org}}$, $S_i^{\text{tech}}$, $S_i$, and $G_i = \min$ of present channels;
+\ENDFOR
+\IF{$\sum_{i \in D_{\text{ass}}} w_i < 0.50$} \RETURN $(\text{None}, \text{None}, 0, \text{Insufficient})$; \ENDIF
+\STATE $\text{raw} \leftarrow \sum_{i \in D_{\text{ass}}} w_i S_i / \sum_{i \in D_{\text{ass}}} w_i$; $\text{cap} \leftarrow \min(\text{raw}, 95)$;
+\IF{$\exists i \in \mathcal{C}_{\text{stat}} : i \notin D_{\text{ass}}$} \RETURN $(\text{None}, \text{raw}, 0, \text{Undetermined})$; \ENDIF
+\STATE $F \leftarrow \{i \in \mathcal{C}_{\text{stat}} : G_i \le 40\} \cup \{c \in \mathcal{C}_{\text{crit}}^{\text{app}} : E_c = 1\}$;
+\IF{$F \neq \emptyset$} \RETURN $(\min(\text{cap}, 40), \text{raw}, |F|, \text{Gated})$; \ENDIF
+\RETURN $(\text{cap}, \text{raw}, 0, \text{Scored})$;
+\end{algorithmic}
+\end{algorithm}
+
+\section{System Overview, PNI Pipeline, and Security}
+\label{sec:architecture}
+The portal comprises four decoupled tiers (Fig.~\ref{fig:architecture}): a React~18/TypeScript SPA (14 modules; Supplement~S1), a FastAPI gateway implementing \texttt{index\_service.py} v2026.12-v3, an \texttt{asyncio}/Redis~8 worker pool (Selenium/HTTPX), and PostgreSQL (Supabase). Fig.~\ref{fig:dashboard} renders an illustrative, stale-free dashboard mockup for Synthetic Profile~5 matching Table~\ref{tab:case_profiles}. Automated test suites, single-request latency timings, and deployment lessons are reported in Supplements~S2--S4.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\columnwidth]{fig_architecture.png}
+\caption{Four-tier PPI platform architecture reflecting HMAC-SHA256 signed host callbacks (15-min TTL), per-hop SSRF IP checks, and pre-fusion statutory gating.}
+\label{fig:architecture}
+\end{figure}
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{dashboard_ui.png}
+\caption{Illustrative presentation-tier mockup for Synthetic Profile~5 (EdTech, all streams fresh, $\alpha = 0.60$), showing pre-fusion gating ($\bm{\Theta = 1}$: $D_{01}$, $D_{03}$, and DPDP Sec.~9 children's consent) clamping ungated $65.86 \to 40.00$ with $3$ failed rules.}
+\label{fig:dashboard}
+\end{figure*}
+
+\subsection{Privacy Notice Extraction Pipeline (\texttt{heading-match-v1})}
+Implemented in \texttt{privacy\_notice\_service.py}, the PNI module discovers up to 6 static-HTML notice pages via keyword anchors (\emph{privacy, cookie, data protection, gdpr, ccpa, dpdp}) plus 5 fallback paths (\texttt{/privacy}, \texttt{/privacy-policy}, etc.). It parses \texttt{h1--h6} and short (\(\le 90\)-char) bold/summary/dt/th pseudo-headings using Python's \texttt{HTMLParser} and matches 29 regex requirement patterns ($N_{01}$--$N_{29}$). Structural heading matches yield \texttt{present} ($1.0$); body-only matches yield \texttt{partial} ($0.5$, except factual date/version items N01--N02 where body matches score \texttt{present}); otherwise \texttt{absent} ($0.0$). Multi-requirement parameters roll up using mean $\ge 0.75 \to$ \texttt{present}, $>0 \to$ \texttt{partial}, else \texttt{absent}. Fourteen CMP script regexes detect cookie banners. \emph{Known limitations:} No JavaScript rendering and no LLM reasoning are used; evaluation against \textbf{100+ notices double-annotated by two humans} (reporting Cohen's $\kappa$ and per-class F1) and a smaller human-checked PII-field sample remains required prior to accuracy claims.
+
+\subsection{Security Hardening and Adversarial Verification}
+\begin{itemize}
+    \item \textbf{HMAC-SHA256 Signed Host Callbacks (v3):} \texttt{POST /scans/\allowbreak server-config/\allowbreak token} issues a 256-bit single-use token (15-min TTL) and a per-token signing key via $\text{HMAC}(K_{\text{server}}, \tau)$. The agent script signs raw JSON in \texttt{X-PPI-Signature}; \texttt{/callback} verifies it via \texttt{hmac.\allowbreak compare\_digest}~\cite{krawczyk1997}. Direct checks: missing sig $\to 401$, tampered payload $\to 401$, valid $\to 200$, replay $\to 409$ (expired $>15$\,min $\to 410$).
+    \item \textbf{SSRF Checking (Not Socket-Level DNS Pinning):} \texttt{\_assert\_public\_host} resolves each target and redirect hop via \texttt{socket.getaddrinfo} and rejects non-global IPs (\texttt{ipaddress.is\_global}, covering loopback, RFC~1918, cloud metadata, and IPv6-mapped IPv4; cf.\ MITRE ATT\&CK T1190~\cite{mitre_attck}). Because this is check-then-connect rather than socket-level IP pinning, \textbf{DNS rebinding remains an open hardening item}.
+    \item \textbf{Authentication \& CSRF:} Argon2id password hashing ($m=65536$\,KiB, $t=3, p=4$)~\cite{biryukov2016}, generic credential error responses (quantitative timing-distribution measurements remain unbenchmarked), double-submit cookie CSRF protection~\cite{barth2008csrf}, and four-role RBAC~\cite{owasp_top10}.
+    \item \textbf{Verifiable Download Provenance (SHA-256):} Every analyst export the portal produces---cookie-scan, website-scan, server-scan, privacy-notice, and analytics CSV/JSON files---is fingerprinted in the browser with the Web Crypto \texttt{SHA-256} digest at the moment of download, and the digest, filename, byte count, and issuing user are recorded server-side in a \texttt{download\_records} table scoped to the analyst's organization. The file itself is never uploaded---only its hash leaves the client---so provenance is established without exposing report contents. A dedicated \emph{File Integrity} module lets any member of the organization re-hash a file locally and confirm whether it matches a recorded export (\texttt{verified}), was altered after issue (\texttt{not verified}), or originates outside the organization; the two signed collection agents are additionally published with pinned fingerprints so an operator can verify a script with \texttt{Get-FileHash}\,/\,\texttt{sha256sum} before running it, extending the HMAC-SHA256 host-callback chain of custody to downloaded artifacts. \emph{Known limitations:} because browser-generated files are self-registered at issue, the record attests \emph{which analyst issued which bytes and when} rather than third-party notarization; any later re-save (e.g., re-exporting a CSV from a spreadsheet editor) changes the bytes and correctly reads as \texttt{not verified}; and client-side hashing requires a secure (HTTPS) context.
+\end{itemize}
+
+Table~\ref{tab:security_vectors} summarizes all \textbf{nine} tested adversarial vectors accurately.
+
+\begin{table*}[htbp]
+\caption{Adversarial Security Verification Matrix (Nine Tested Vectors)}
+\label{tab:security_vectors}
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X c@{}}
+\toprule
+\textbf{Category} & \textbf{Vector} & \textbf{Payload / Technique} & \textbf{Control} & \textbf{Outcome} \\
+\midrule
+SSRF: Loopback & Internal & 127.0.0.1, localhost & \texttt{is\_global} filter & \textbf{400} \\
+SSRF: Metadata & Cred. & 169.254.169.254 & Link-local filter & \textbf{400} \\
+SSRF: Private & Intranet & 10.x, 172.16.x, 192.168.x & RFC-1918 filter & \textbf{400} \\
+SSRF: IPv6 & Bypass & \texttt{::ffff:127.0.0.1} & IPv6-mapped check & \textbf{400} \\
+DNS Rebinding & TOCTOU & Mid-request DNS swap & Check-then-connect only & \textbf{Open*} \\
+Timing Enum. & Auth & Valid/invalid usernames & Generic errors (no timing log) & \textbf{Partial*} \\
+CSRF Forge & Mutation & Forged CSRF cookie & Double-submit token & \textbf{403} \\
+HMAC Replay & Spoof & Reused token $\tau$ & DB \texttt{token\_used} flag & \textbf{409} \\
+Payload / TTL & Tamper & Missing/bad sig or $>15$\,m & \texttt{X-PPI-Signature} / TTL & \textbf{401 / 410} \\
+\bottomrule
+\multicolumn{5}{@{}l@{}}{\scriptsize *Roadmap: custom \texttt{httpx} socket-IP pinning transport + DNS-rebinding test; empirical login-latency timing histogram.} \\
+\end{tabularx}
+\end{table*}
+
+\section{Prototype Corpus Audit and Data Limitations}
+\label{sec:experiments}
+We audited the prototype database backup (\texttt{2026-10-03} to \texttt{2026-12-07}; 179 completed website scans covering 11,688 crawled pages, 52,490 form fields, 13,601 PII fields, and 6,094 findings; 158 cookie scans; 203 notice analyses; 16 server-scan tokens; and 48 organizational responses). \textbf{Site selection \& DPDP scope:} Publicly prominent sites spanning seven sectors across India, the Middle East, Southeast Asia, and Australasia were selected manually for sectoral diversity (not probability sampling). Of 138 complete non-\texttt{example.com} normalized hosts, 19 use \texttt{.in} TLDs (others include Indian commercial brands on \texttt{.com} plus non-Indian regional entities outside plausible DPDP scope).
+
+\textbf{One-Row-Per-Website Deduplication (Table~\ref{tab:dedup_corpus}):} Retaining only the latest scan per normalized host (excluding \texttt{example.com}) eliminates the duplicate-snapshot inflation of raw \texttt{index\_scores} rows (e.g., 294 CRI rows). Critically:
+\begin{itemize}
+    \item \textbf{All 10 hosts scoring $\text{CRI}=100.0$ returned zero cookies} (\texttt{total=0}, e.g., bot-protected or cookie-less landing loads): asterdmhealthcare.com, augmentorindia.com, concentric.ai, digio.in, dream11.com, lumiq.ai, nazara.com, phi21.in, savola.com, and uohyd.ac.in. Across the \textbf{112 hosts with $\ge 1$ observed cookie}, mean CRI drops from $61.26$ to \textbf{57.80} (max $95.46$; zero hits at $100$).
+    \item \textbf{Unreached Notices Treated as Missing:} Excluding 26 unreached-only hosts as missing (not $0.0$) leaves \textbf{131 scored unique hosts} with mean PNI \textbf{44.43} ($\sigma = 33.71$).
+    \item \textbf{No Valid Production Host Scans:} Excluding \texttt{localhost} (4 dev scans), \texttt{test.com} (1 scan), pending/unreached tokens (11), and the pooled $23.37$ fallback baseline leaves \textbf{0 completed non-dev production server scans}. Likewise, all 48 OMI responses belong to a single prototype tenant (not $\ge 20$ independent organizations). A complementary passive survey of 58 production hosts (Section~\ref{subsec:web-survey}) now exercises the SRI technical channel on live infrastructure at coverage $\approx 0.70$, but full-coverage agent host scans with a governance channel remain absent.
+\end{itemize}
+
+\begin{table}[htbp]
+\caption{Deduplicated Prototype Web Corpus (One Row per Unique Host, Excl.\ \texttt{example.com})}
+\label{tab:dedup_corpus}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabularx}{\columnwidth}{@{}Xcccccc@{}}
+\toprule
+\textbf{Stream (High=Good)} & $\bm{n}$ & \textbf{Mean} & \textbf{Std} & \textbf{Med.} & \textbf{Min} & \textbf{Max} \\
+\midrule
+CRI (all hosts) & 122 & 61.26 & 15.56 & 59.06 & 40.78 & 100.00 \\
+CRI (\texttt{total>0}) & 112 & 57.80 & 10.80 & 57.36 & 40.78 & 95.46 \\
+PNI (un.=missing) & 131 & 44.43 & 33.71 & 52.01 & 0.00 & 97.94 \\
+SRI (no dev/fallb.) & \textbf{0} & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabularx}
+\par\vspace{2pt}\raggedright\scriptsize \emph{Note:} 10/10 hosts with CRI=100 had \texttt{total=0} cookies; 26 unreached-only PNI hosts excluded.
+\end{table}
+
+\subsection{External Production Web-Configuration Survey}
+\label{subsec:web-survey}
+The prototype limitation most consequential for the Server Risk Index (SRI) is the absence of \emph{production} host evidence: all archived agent scans targeted development or test hosts. To obtain an independent, reproducible read on the SRI's technical channel against live infrastructure, we ran a \emph{passive} configuration survey of 60 prominent public websites (40 Indian, 20 global) spanning banking, fintech, insurance, government, education, health, e-commerce, telecom, media, and technology. The survey is strictly non-intrusive: for each site it performs one plain-\texttt{http} request (to detect a redirect to \texttt{https}), one \texttt{https} request following redirects (server and security headers, cookie flags set before any consent), one verifying TLS handshake (certificate validity, issuer, expiry), and one handshake per TLS version 1.0--1.3 (which versions the server still accepts). No port scanning and no path probing are performed, so the survey measures only what any visitor is served. Each site is scored with the portal's own SRI (formula \texttt{2026.10-v2}); parameters a remote client cannot observe---operating system and open ports---are left \emph{unmeasured} and excluded from the risk sum exactly as the engine excludes unmeasured parameters, yielding a measured-weight coverage of $\approx 0.70$. These remote scores are therefore \textbf{not directly comparable} with agent host scans (coverage $\approx 1.0$) and carry no organizational governance (OMI) channel; they exercise and externally sanity-check the SRI technical stream, and do \emph{not} substitute for the multi-organization agent cohort still required in Section~\ref{sec:threats}.
+
+Of the 60 sampled sites, 58 completed (two timed out from the single collection vantage point); six returned a CDN bot-challenge (HTTP 403/202), for which TLS and certificate data remain the site's but header and cookie rates are reported over the 52 non-challenge responses. Results come from one network vantage point (India) on a single day. Table~\ref{tab:web-overall} summarizes the overall and by-region configuration; Table~\ref{tab:web-sector} and Fig.~\ref{fig:web-sector} report SRI by sector.
+
+Across the 58 sites the mean SRI is \textbf{71.9} (median 72.4, SD 14.3), with no regional difference in the mean (India and global both 71.9). Transport hygiene is strong---100\% present a valid certificate and 91.4\% negotiate TLS 1.3---yet 8.6\% (five sites) still accept the deprecated TLS 1.0/1.1, and only 75.9\% redirect plain \texttt{http} to \texttt{https} (Fig.~\ref{fig:web-transport}). Response-header adoption is the main differentiator: a mean of 4.67 of seven security headers are present, with HSTS (84.6\%) and X-Frame-Options (82.7\%) widely deployed but Permissions-Policy (40.4\%) and Referrer-Policy (57.7\%) lagging (Fig.~\ref{fig:web-headers}). First-party cookie hygiene is weakest of all: among the 28 sites that set cookies on first load, only 28.6\% mark every cookie \texttt{Secure}, 35.7\% \texttt{HttpOnly}, and 10.7\% \texttt{SameSite}. By sector (Table~\ref{tab:web-sector}), banking leads (SRI 83.3) and e-commerce trails (56.7); the four lowest individual scores are \texttt{aiims.edu} (32.2), \texttt{amazon.in} (36.2), \texttt{google.com} (39.9, which still answers legacy TLS), and \texttt{india.gov.in} (50.0). Per-sector cells rest on small samples ($n \le 9$), so sector contrasts are indicative rather than inferential. Certificates are issued predominantly by DigiCert (28 sites) and Let's Encrypt (8). These findings corroborate that the SRI discriminates real configuration quality on production hosts while reinforcing, rather than relaxing, the paper's position that full-coverage multi-organization evidence remains outstanding.
+
+\begin{table*}[htbp]
+\caption{External Production Web-Configuration Survey: Overall and by Region (passive, remote; SRI coverage $\approx 0.70$; 58 of 60 sites completed, 24 Dec 2026)}
+\label{tab:web-overall}
+\centering
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Metric} & \textbf{All} & \textbf{India} & \textbf{Global} \\
+\midrule
+Sites (completed) & 58 & 38 & 20 \\
+SRI mean & 71.9 & 71.9 & 71.9 \\
+SRI median & 72.4 & 73.5 & 71.2 \\
+SRI SD & 14.3 & 14.5 & 14.3 \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Transport (\% of completed sites)}}\\
+HTTP$\rightarrow$HTTPS redirect & 75.9 & 76.3 & 75.0 \\
+TLS 1.3 negotiated & 91.4 & 89.5 & 95.0 \\
+Accepts TLS 1.0/1.1 (legacy) & 8.6 & 5.3 & 15.0 \\
+Valid certificate & 100.0 & 100.0 & 100.0 \\
+Server header reveals version & 5.2 & 7.9 & 0.0 \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Security headers (\% of non-challenge sites; $n=52/36/16$)}}\\
+HSTS & 84.6 & 83.3 & 87.5 \\
+Content-Security-Policy & 61.5 & 55.6 & 75.0 \\
+X-Frame-Options & 82.7 & 77.8 & 93.8 \\
+X-Content-Type-Options & 78.8 & 80.6 & 75.0 \\
+Referrer-Policy & 57.7 & 55.6 & 62.5 \\
+Permissions-Policy & 40.4 & 44.4 & 31.2 \\
+X-XSS-Protection & 61.5 & 66.7 & 50.0 \\
+Mean headers present (of 7) & 4.67 & 4.64 & 4.75 \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{First-load cookie flags (\% of sites setting cookies; $n=28/21/7$)}}\\
+All cookies \texttt{Secure} & 28.6 & 33.3 & 14.3 \\
+All cookies \texttt{HttpOnly} & 35.7 & 42.9 & 14.3 \\
+All cookies \texttt{SameSite} & 10.7 & 9.5 & 14.3 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[htbp]
+\caption{Survey SRI by Sector (passive remote scores, coverage $\approx 0.70$; not comparable with agent host scans)}
+\label{tab:web-sector}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Sector} & $\bm{n}$ & \textbf{SRI mean} & \textbf{SD} & \textbf{TLS 1.3 \%} \\
+\midrule
+Banking & 8 & 83.3 & 7.7 & 100.0 \\
+Insurance$^{\dagger}$ & 1 & 76.5 & --- & 100.0 \\
+Government & 9 & 75.3 & 14.2 & 88.9 \\
+Fintech & 6 & 75.0 & 11.1 & 100.0 \\
+Education & 9 & 72.9 & 8.2 & 77.8 \\
+Media & 3 & 72.5 & 18.0 & 100.0 \\
+Health & 6 & 68.1 & 21.9 & 83.3 \\
+Telecom & 3 & 68.1 & 7.1 & 66.7 \\
+Services & 2 & 66.0 & 15.1 & 100.0 \\
+Technology & 6 & 65.8 & 17.3 & 100.0 \\
+E-commerce & 5 & 56.7 & 13.6 & 100.0 \\
+\midrule
+All & 58 & 71.9 & 14.3 & 91.4 \\
+\bottomrule
+\multicolumn{5}{@{}l@{}}{\scriptsize $^{\dagger}$Single-site cell shown for completeness; SD undefined.} \\
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{fig_sri_sector.png}
+\caption{Survey Server Risk Index (SRI) by sector (passive remote scores, coverage $\approx 0.70$; error bars are $\pm 1$~SD; single-site insurance omitted). The dashed line marks the overall survey mean (71.9).}
+\label{fig:web-sector}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{fig_sri_headers.png}
+\caption{Security-response-header adoption, India vs.\ global, over the 52 non-challenge sites ($n=36$ India, $16$ global), ordered by overall adoption. Transport/clickjacking headers (HSTS, X-Frame-Options) are widely deployed; Permissions-Policy and Content-Security-Policy lag, and India trails on CSP while leading on X-XSS-Protection.}
+\label{fig:web-headers}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{fig_sri_transport.png}
+\caption{Transport-security posture by region ($n=38$ India, $20$ global). TLS 1.3 and valid certificates are near-universal and \texttt{http}$\rightarrow$\texttt{https} redirection is partial; metrics marked $\blacktriangledown$ are lower-is-better, where global sites accept deprecated TLS more often (15.0\% vs.\ 5.3\%) while only Indian sites leak a server version.}
+\label{fig:web-transport}
+\end{figure}
+
+\section{Synthetic Profiles, Baseline Comparison, and Sensitivity}
+\label{sec:case_studies}
+
+\subsection{Five Consistent Synthetic Profiles (Per-Domain Specification)}
+Table~\ref{tab:profile_inputs} publishes the exact $(S_i^{\text{org}}, S_i^{\text{tech}})$ inputs across $D_{01}$--$D_{08}$ for all five \textbf{synthetic profiles} (P5 also carries children's-data Sec.~9 $E=1.0$). Table~\ref{tab:case_profiles} and Fig.~\ref{fig:radar} are computed programmatically from Table~\ref{tab:profile_inputs} at $\alpha = 0.60$ using a \textbf{single pass threshold of 40.0}.
+
+\begin{table*}[htbp]
+\caption{Exact Per-Domain Inputs $(S_i^{\text{org}} / S_i^{\text{tech}})$ for All Five Synthetic Profiles (Source of Truth for Table~\ref{tab:case_profiles}, Fig.~\ref{fig:radar}, Fig.~\ref{fig:sensitivity})}
+\label{tab:profile_inputs}
+\centering
+\scriptsize
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+\textbf{Profile} & $\bm{D_{01}}$* & $\bm{D_{02}}$* & $\bm{D_{03}}$* & $\bm{D_{04}}$* & $\bm{D_{05}}$ & $\bm{D_{06}}$ & $\bm{D_{07}}$ & $\bm{D_{08}}$ \\
+\midrule
+P1: Startup & 30 / 88 & 22 / 72 & 20 / 70 & 48 / 94 & 25 / 85 & 30 / 80 & 18 / 82 & 35 / 86 \\
+P2: Healthcare & 80 / 66 & 82 / 62 & 78 / 68 & 68 / 54 & 76 / 60 & 74 / 64 & 84 / 62 & 72 / 58 \\
+P3: MNC & 96 / 98 & 97 / 96 & 96 / 97 & 96 / 99 & 95 / 96 & 96 / 97 & 97 / 96 & 95 / 98 \\
+P4: FinTech & 86 / 88 & 84 / 86 & 85 / 89 & 88 / 92 & 82 / 85 & 84 / 86 & 86 / 88 & 78 / 84 \\
+P5: EdTech$^{\dagger}$ & 36 / 86 & 48 / 84 & 38 / 88 & 78 / 92 & 56 / 80 & 58 / 82 & 62 / 85 & 60 / 84 \\
+\bottomrule
+\multicolumn{9}{@{}l@{}}{\scriptsize *Mandatory domains ($\mathcal{C}_{\text{stat}}$). $^{\dagger}$P5 also fails DPDP Sec.~9 verifiable parental consent ($E=1.0$).} \\
+\end{tabular}
+\end{table*}
+
+\begin{table*}[htbp]
+\caption{Five-Method Comparison Across Synthetic Profiles ($\alpha = 0.60$, Pass Threshold $> 40.0$)}
+\label{tab:case_profiles}
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l*{5}{>{\raggedright\arraybackslash}X}@{}}
+\toprule
+\textbf{Method / Diagnostic} & \textbf{P1 (Startup)} & \textbf{P2 (Health)} & \textbf{P3 (MNC)} & \textbf{P4 (FinTech)} & \textbf{P5 (EdTech)} \\
+\midrule
+Weighted Org.\ / Tech.\ Mean & 26.45 / 81.10 & 78.20 / 62.50 & 96.20 / 96.95 & 84.75 / 87.55 & 52.90 / 85.30 \\
+1. Weighted Sum (ungated) & 48.31 & 71.92 & 96.50 & 85.87 & 65.86 \\
+2. Geometric Mean & 47.74 & 71.80 & 96.50 & 85.84 & 65.40 \\
+3. ELECTRE-Style Veto ($S_i \le 40$) & 40.00 ($D_{03}$) & 71.92 & 96.50 & 85.87 & 65.86 (missed) \\
+4. Post-Fusion Gate ($S_i \le 40$, cap 95) & 40.00 ($D_{03}$) & 71.92 & 95.00 & 85.87 & 65.86 (missed) \\
+\textbf{5. Pre-Fusion Gate (PPI v3)} & \textbf{40.00} & \textbf{71.92} & \textbf{95.00} & \textbf{85.87} & \textbf{40.00} \\
+Failed Rules (Count) & $D_{01},D_{02},D_{03}$ (3) & None (0) & None (0) & None (0) & $D_{01},D_{03}$, Sec.9 (3) \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\columnwidth]{fig_radar.png}
+\caption{Fused domain maturity ($S_i$, $\alpha = 0.60$) computed from Table~\ref{tab:profile_inputs} across the five synthetic profiles ($^*$mandatory domains $D_{01}$--$D_{04}$).}
+\label{fig:radar}
+\end{figure}
+
+Crucially, in \textbf{P5 (EdTech)}, weighted sum (65.86), geometric mean (65.40), ELECTRE-style veto on fused $S_i$ (65.86), and post-fusion gating (65.86) \emph{all fail to catch} the weak organizational channel ($D_{01}=36$, $D_{03}=38$) because strong technical scores ($86, 88$) push fused $S_i$ above $40.0$. Only the \textbf{pre-fusion gate} flags all 3 failed rules and clamps to $40.00$ while retaining ungated $65.86$.
+
+\subsection{Seven-Method Baseline Comparison and Independent Stress Tests}
+We compare PPI~v3 against six baselines representing additive, multiplicative, balanced-penalty, and fused-veto paradigms: (1) \textbf{Weighted Sum} ($\text{WS} = \sum w_i S_i$); (2) \textbf{Geometric Mean} ($\text{GM} = \exp(\sum w_i \ln \max(S_i, 0.1))$); (3) \textbf{Harmonic Mean} ($\text{HM} = (\sum w_i / \max(S_i, 0.1))^{-1}$); (4) \textbf{Mazziotta--Pareto-style penalty} ($\text{MPI} = \max(0, \mu - \sigma_w^2/\max(\mu,1))$, cf.~\cite{mazziotta2022}); (5) \textbf{ELECTRE-style fused veto} (cap $\text{WS}$ at $\tau$ if $\exists i \in \mathcal{C}_{\text{stat}}: S_i \le \tau$, cf.~\cite{roy1991}); and (6) \textbf{Post-Fusion Gate} (same veto plus $C=95$ cap).
+
+On the \textbf{50 structured synthetic scenarios} (seed 42; 10 each of: balanced compliant, high-tech/low-org, intra-domain masked, broadly weak, and near-ceiling; 30 with a mandatory channel $\le 40$), Table~\ref{tab:baselines} reports false-pass rates (FCR, score $>40.0$). To address circularity concerns from archetype tailoring, Table~\ref{tab:stress_1000} and Fig.~\ref{fig:param_sens}(c) add two \textbf{independent 1,000-scenario random stress tests} with zero archetype design: \texttt{Uniform(0,100)} per channel (989 channel deficits, 797 fused deficits, and \textbf{909 severe $<25$ deficits}) and \texttt{Beta(2.5,1.5)}$\times 100$ (mean $\approx 62.5$, 758 channel deficits, 322 fused deficits). Even against the \emph{independent severe $<25$ criterion}, fused-score ELECTRE/post-fusion vetoes still allow \textbf{14.4\% false passes} because a strong opposing channel hides a failing $<25$ channel inside the same domain; under Beta sampling they miss \textbf{57.5\%} of mandatory-channel deficits. We emphasize that pre-fusion gating's 0.0\% FCR holds \emph{by construction} relative to the channel rule; the substantive evidence is therefore not this definitional 0.0\% but the independent zero-archetype draws (Table~\ref{tab:stress_1000}), on which every fused-veto baseline still admits 14.4\%--57.5\% false passes while the per-channel rule does not. Independent blinded-auditor validation remains required for external criterion validity.
+
+\begin{table}[htbp]
+\caption{Baseline Comparison on 50 Structured Scenarios (Pass $> 40.0$; 30 w/ Channel Deficit)}
+\label{tab:baselines}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Method} & \textbf{Mean} & \textbf{FP / 30} & \textbf{FCR (\%)} & \textbf{MSR (\%)} \\
+\midrule
+1. Weighted Sum & 71.80 & 21/30 & 70.0\% & 0.0\% \\
+2. Geometric Mean & 71.29 & 21/30 & 70.0\% & 0.0\% \\
+3. ELECTRE-Style Veto ($S_i \le 40$) & 70.43 & 18/30 & 60.0\% & 0.0\% \\
+4. Post-Fusion Gate ($S_i \le 40$) & 69.83 & 18/30 & 60.0\% & 0.0\% \\
+\textbf{5. Pre-Fusion Gate (PPI v3)} & \textbf{57.60} & \textbf{0/30} & \textbf{0.0\%}* & \textbf{0.0\%}* \\
+\bottomrule
+\multicolumn{5}{@{}l@{}}{\scriptsize *Holds by construction relative to channel rule; auditor validation pending.} \\
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Independent 1,000-Scenario Stress Tests (False-Pass Rates, Pass $> 40.0$)}
+\label{tab:stress_1000}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Method} & \textbf{Unif.\ Chan.} & \textbf{Unif.\ Sev.\,($<25$)} & \textbf{Beta Chan.} & \textbf{Beta Fused} \\
+\midrule
+Weighted Sum & 88.7\% & 87.9\% & 100.0\% & 100.0\% \\
+Geometric Mean & 69.3\% & 67.4\% & 100.0\% & 100.0\% \\
+MPI-Style Penalty & 55.9\% & 53.4\% & 99.9\% & 99.7\% \\
+Harmonic Mean & 48.6\% & 45.8\% & 99.2\% & 98.4\% \\
+ELECTRE / Post-Gate & 19.2\% & 14.4\% & 57.5\% & 0.0\% \\
+\textbf{Pre-Fusion (PPI v3)} & \textbf{0.0\%}* & \textbf{0.0\%}* & \textbf{0.0\%}* & \textbf{0.0\%}* \\
+\bottomrule
+\multicolumn{5}{@{}l@{}}{\scriptsize *Note: ELECTRE and Post-Gate coincide because 0.00\% of draws hit $C=95$.} \\
+\end{tabular}
+\end{table}
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=0.86\textwidth]{fig_param_sensitivity.png}
+\caption{Parameter justification and independent stress testing: (a) gate threshold $\tau \in [30, 50]$ on 1,000 \texttt{Beta(2.5,1.5)} scenarios showing the 43.6\,pp intra-domain masking gap at $\tau = 40$; (b) coverage threshold $c_{\min}$ under 40\% optional-domain missingness showing $c_{\min}=0.50$ ($\le \sum_{i=1}^{4} w_i = 0.55$) retains 100\% of mandatory-complete evaluations at MAE $=2.12$; (c) false-pass rates across seven aggregation methods on independent Uniform and Beta stress tests.}
+\label{fig:param_sens}
+\end{figure*}
+
+\subsection{Sensitivity Across $\alpha$, $\tau$, $C$, $c_{\min}$, and Monte Carlo Weights}
+Fig.~\ref{fig:sensitivity} and Table~\ref{tab:alpha_sweep} sweep $\alpha \in [0.4, 0.8]$ while \emph{recomputing $\Theta$ at every $\alpha$}. On the synthetic profiles, P1 escapes post-fusion gating for $\alpha < 0.60$, and P5 escapes across \emph{all} $\alpha$; pre-fusion gating keeps both clamped throughout. On the 147 single-tenant prototype snapshots, pre-fusion gating is invariant (\textbf{130/147 gated} at every $\alpha \in [0.4, 0.8]$), whereas post-fusion gating swings from 97/147 ($\alpha=0.4$) to 124/147 ($\alpha=0.6$).
+
+Sweeping the gate threshold $\tau \in \{30,35,40,45,50\}$ (Fig.~\ref{fig:param_sens}(a)) shifts pre-fusion snapshot gating smoothly from 127/147 ($\tau=30,35$) to 130/147 ($\tau=40$), 140/147 ($\tau=45$), and 144/147 ($\tau=50$), while the Beta intra-domain masking gap peaks at 44.2\,pp ($\tau=35$) and 43.6\,pp ($\tau=40$). Sweeping the design ceiling $C \in \{90,95,98,100\}$ changes \textbf{0/147} snapshots and \textbf{0.00\%} of both 1,000-scenario random sets. Sweeping coverage $c_{\min} \in \{0.30,0.50,0.70,0.80,1.00\}$ (Fig.~\ref{fig:param_sens}(b)) confirms that $c_{\min}=0.50$ retains 100.0\% of mandatory-complete Beta draws (MAE $=2.12$) vs.\ 86.4\% at $0.70$ and 65.7\% at $0.80$; under 20\% missingness across \emph{all} 8 domains, $c_{\min}=0.50$ flags 3.0\% \texttt{Insufficient} (MAE $=2.11$) while mandatory-domain \emph{Undetermined} independently intercepts 57.0\%. All 147 prototype snapshots satisfy $c_{\min}=0.50$ (0 marked insufficient).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{fig_sensitivity.png}
+\caption{Sensitivity across $\alpha \in [0.4, 0.8]$ with $\bm{\Theta}$ recomputed at each $\alpha$. Dotted lines show post-fusion gating escaping for P1 ($\alpha < 0.60$) and P5 (all $\alpha$); solid lines show pre-fusion gating.}
+\label{fig:sensitivity}
+\end{figure}
+
+\begin{table}[htbp]
+\caption{Sensitivity Sweep Across $\alpha \in [0.4, 0.8]$ on Prototype Snapshots ($n=147$) and Synthetic P1 / P5}
+\label{tab:alpha_sweep}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$\bm{\alpha}$ & \textbf{Raw $\mu$} & \textbf{Post Gated} & \textbf{Pre Gated} & \textbf{Pre $\mu$} & \textbf{P1 (Post/Pre)} & \textbf{P5 (Post/Pre)} \\
+\midrule
+0.4 & 41.05 & 97/147 & \textbf{130/147} & 36.76 & 59.2 / \textbf{40.0} & 72.3 / \textbf{40.0} \\
+0.5 & 40.06 & 103/147 & \textbf{130/147} & 36.76 & 53.8 / \textbf{40.0} & 69.1 / \textbf{40.0} \\
+0.6 & 39.07 & 124/147 & \textbf{130/147} & 36.63 & 40.0 / \textbf{40.0} & 65.9 / \textbf{40.0} \\
+0.7 & 38.08 & 120/147 & \textbf{130/147} & 36.34 & 40.0 / \textbf{40.0} & 62.6 / \textbf{40.0} \\
+0.8 & 37.09 & 120/147 & \textbf{130/147} & 35.81 & 37.4 / \textbf{37.4} & 59.4 / \textbf{40.0} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Monte Carlo $\pm 20\%$ Weight Perturbation:} Perturbing all baseline weights $w_i$ uniformly within $\pm 20\%$ across 2,000 trials ($n=50$ scenarios) yields high rank stability: ungated weighted sum Spearman $\rho = 0.9971 \pm 0.0014$ (5th--95th $[0.9947, 0.9991]$, min $0.9915$) and pre-fusion gated PPI $\rho = 0.9987 \pm 0.0021$ (5th--95th $[0.9932, 0.9999]$, min $0.9926$).
+
+\section{Required Empirical Validation Protocol, Ethics, and Availability}
+\label{sec:threats}
+Because the prototype database lacks independent multi-organization governance data (1 single-tenant OMI profile) and production host scans ($n=0$), external criterion validity has \emph{not} yet been established. Before empirical efficacy claims can be made, the following protocol must be completed:
+\begin{enumerate}
+    \item \textbf{Two-Round Delphi Weight Calibration:} Run the invitation-only two-round Delphi protocol~\cite{dalkey1969,kendall1939} (using \texttt{study\_kit/\allowbreak delphi\_\allowbreak round1\_\allowbreak round2\_\allowbreak template.csv}) to replace the baseline author-assigned statutory priors in Table~\ref{tab:delphi_stats} with empirically derived weights, tie-corrected $W$, medians, IQRs, and dropout disclosures.
+    \item \textbf{Multi-Organization Cohort ($N \ge 20$):} Recruit at least 20 consenting organizations, each providing a fresh TOM~v2 graded-exposure questionnaire, public website, privacy notice, and HMAC-signed production host scan (excluding \texttt{localhost}, \texttt{test.com}, and fallback baselines). The passive production survey in Section~\ref{subsec:web-survey} is a first external read on the technical channel but does not supply the agent-scan coverage or the governance (OMI) channel this cohort requires.
+    \item \textbf{Blinded Expert Validation:} Have 2--3 independent privacy auditors rate each organization blinded to PPI outputs, then report intraclass correlation (ICC), Spearman $\rho$ with 95\% confidence intervals, and gate precision/recall against expert determinations.
+    \item \textbf{PNI and PII-Field Human Benchmark:} Double-annotate 100+ privacy notices (Cohen's $\kappa$ and per-class F1; 95 unique crawled URLs are pre-staged blinded in \texttt{study\_kit/pni\_annotation\_sheet.csv}, plus 5+ from the new cohort) and a smaller sample of detected PII form fields to validate \texttt{heading-match-v1} against LLM baselines~\cite{rodriguez2024,xie2025}.
+    \item \textbf{Ethics (IEEE PSPB 8.1.1.E / 8.2.1.B.6):} No formal institutional review board (IRB) or ethics-committee review was conducted for this study, as it was assessed to be minimal-risk and outside the scope of mandatory review: the SurveyMonkey data ($N=54$) was collected anonymously with informed consent and no identifiable contact lists attached, and the public-web component performs only unauthenticated, passive HTTP/cookie/notice checks~\cite{englehardt2016} with coded organization identifiers and responsible disclosure of critical exposures. Internal host scans and TOM~v2 questionnaires (\texttt{tom\_questions\_v2.py}, 40 graded controls) were and will be performed only under signed written authorization. Any future multi-organization cohort (item~2) involving identifiable or non-public organizational data will be submitted for formal ethics review prior to collection.
+    \item \textbf{Open Release:} Source code, TOM~v2 graded control bank, \texttt{study\_kit/} statistical scripts and blank templates, and anonymized datasets are made publicly available in the project's open-source repository (final URL: \textbf{[insert public repository URL prior to submission]}). The passive web-configuration survey collector, the agent-scan dataset exporter, and the anonymized 58-site survey dataset of Section~\ref{subsec:web-survey} are included in this release, as are the seven raw practitioner-survey collector exports with their recovery-and-analysis script and the two-round domain-weight Delphi instrument and scorer (\texttt{study\_kit/}).
+\end{enumerate}
+
+\section{Conclusion}
+\label{sec:conclusion}
+This paper presented the \textbf{Privacy Protection Index (PPI)}, a dual-channel framework combining baseline statutory-prior domain weights with a \textbf{pre-fusion statutory gate} ($G_i = \min(S_i^{\text{org}}, S_i^{\text{tech}})$) over legally mandatory domains ($D_{01}$--$D_{04}$), corrected skip logic, enforced \emph{Undetermined} blocking on missing mandatory evidence, and a 95-point design ceiling. Synthetic baseline comparisons show that pre-fusion gating captures single-channel failures missed by weighted sums (70.0\% FCR), geometric means (70.0\%), ELECTRE-style fused vetoes (60.0\%), and post-fusion gating (60.0\%), and remains invariant across $\alpha \in [0.4, 0.8]$ on prototype snapshots (130/147 gated). Audits of the prototype web corpus also revealed critical data-quality pitfalls—most notably that all 10 hosts scoring $\text{CRI}=100.0$ returned zero cookies and that zero non-dev server scans completed. A complementary passive survey of 58 production websites externally exercises the SRI on live infrastructure (mean SRI 71.9, with 91.4\% negotiating TLS 1.3 but 8.6\% still accepting legacy TLS) without substituting for the full-coverage multi-organization agent scans still required. Completing a formal two-round Delphi calibration~\cite{dalkey1969,kendall1939}, the $N \ge 20$ multi-organization study with blinded expert ratings, TOM~v2 graded questionnaires, and human-labeled PNI evaluation constitutes the essential next step before broad empirical claims.
+
+\section*{Acknowledgments}
+The authors thank the SurveyMonkey participants ($N=54$). \emph{Generative AI Disclosure (IEEE Policy):} AI coding and editing assistants (including Google Gemini via the Antigravity workspace) were used to assist with LaTeX formatting, bibliographic metadata verification, backend refactoring (\texttt{index\_service.py}, \texttt{server\_scan.py}, \texttt{tom\_questions\_v2.py}, unit tests), statistical audit scripts, and figure-generation scripts in Sections~IV--VII and the Supplement. All research design, legal interpretations, empirical data collection, and final manuscript claims remain the sole responsibility of the authors.
+
+\begin{thebibliography}{00}
+
+\bibitem{gdpr2016}
+European Parliament and Council, ``Regulation (EU) 2016/679 (General Data Protection Regulation),'' \emph{Off. J. Eur. Union}, vol. L119, pp. 1--88, May 2016.
+
+\bibitem{ccpa2018}
+California State Legislature, ``California Consumer Privacy Act of 2018 (CCPA),'' \emph{Cal. Civ. Code \S\S 1798.100--1798.199}, 2018.
+
+\bibitem{dpdp2023}
+Ministry of Law and Justice, Government of India, ``The Digital Personal Data Protection Act, 2023 (No. 22 of 2023),'' \emph{Gazette of India}, Aug. 2023.
+
+\bibitem{dpdp_rules2025}
+Ministry of Electronics and Information Technology (MeitY), Government of India, ``The Digital Personal Data Protection Rules, 2025,'' \emph{Gazette of India}, G.S.R. 846(E), Nov. 13, 2025.
+
+\bibitem{nist_privacy}
+NIST, ``NIST Privacy Framework: Version 1.0,'' Jan. 2020, doi: 10.6028/NIST.CSWP.01162020.
+
+\bibitem{aicpa_pmm}
+AICPA and CICA, ``Generally Accepted Privacy Principles (GAPP),'' 2009.
+
+\bibitem{cmmi2018}
+CMMI Institute, ``Capability Maturity Model Integration (CMMI) Version 2.0,'' Mar. 2018.
+
+\bibitem{iso27701}
+ISO/IEC, ``ISO/IEC 27701:2025 Privacy information management systems -- Requirements and guidance,'' Geneva, Switzerland, Oct. 2025.
+
+\bibitem{mozilla_obs}
+Mozilla Foundation, ``Mozilla Observatory,'' 2024. [Online]. Available: \url{https://observatory.mozilla.org/}
+
+\bibitem{qualys}
+Qualys SSL Labs, ``SSL Server Test,'' 2024. [Online]. Available: \url{https://www.ssllabs.com/ssltest/}
+
+\bibitem{englehardt2016}
+S. Englehardt and A. Narayanan, ``Online tracking: A 1-million-site measurement and analysis,'' in \emph{Proc. ACM CCS}, 2016, pp. 1388--1401.
+
+\bibitem{saaty1988}
+T. L. Saaty, \emph{The Analytic Hierarchy Process}. New York, NY, USA: McGraw-Hill, 1988.
+
+\bibitem{triantaphyllou2000}
+E. Triantaphyllou, \emph{Multi-Criteria Decision Making Methods: A Comparative Study}. Dordrecht, The Netherlands: Springer, 2000.
+
+\bibitem{roy1991}
+B. Roy, ``The outranking approach and the foundations of ELECTRE methods,'' \emph{Theory Decis.}, vol. 31, no. 1, pp. 49--73, 1991.
+
+\bibitem{dalkey1969}
+N. Dalkey, ``The Delphi method: An experimental study of group opinion,'' \emph{Futures}, vol. 1, no. 5, pp. 408--426, 1969.
+
+\bibitem{kendall1939}
+M. G. Kendall and B. Babington Smith, ``The problem of $m$ rankings,'' \emph{Ann. Math. Stat.}, vol. 10, no. 3, pp. 275--287, 1939.
+
+\bibitem{saltzer1975}
+J. H. Saltzer and M. D. Schroeder, ``The protection of information in computer systems,'' \emph{Proc. IEEE}, vol. 63, no. 9, pp. 1278--1308, Sep. 1975.
+
+\bibitem{acquisti2015}
+A. Acquisti, L. Brandimarte, and G. Loewenstein, ``Privacy and human behavior in the age of information,'' \emph{Science}, vol. 347, no. 6221, pp. 509--514, Jan. 2015.
+
+\bibitem{cavoukian2009}
+A. Cavoukian, ``Privacy by Design: The 7 foundational principles,'' IPC Ontario, 2009.
+
+\bibitem{solove2006}
+D. J. Solove, ``A taxonomy of privacy,'' \emph{Univ. Pa. Law Rev.}, vol. 154, no. 3, pp. 477--564, 2006.
+
+\bibitem{dinev2006}
+T. Dinev and P. Hart, ``An extended privacy calculus model for e-commerce transactions,'' \emph{Inf. Syst. Res.}, vol. 17, no. 1, pp. 61--80, Mar. 2006.
+
+\bibitem{kumaraguru2005}
+P. Kumaraguru and L. F. Cranor, ``Privacy indexes: A survey of Westin's studies,'' CMU-ISRI-05-138, 2005.
+
+\bibitem{calzavara2017}
+S. Calzavara, R. Focardi, M. Squarcina, and M. Tempesta, ``Surviving the web: A journey into web session security,'' \emph{ACM Comput. Surv.}, vol. 50, no. 1, Art. 5, Mar. 2017.
+
+\bibitem{trevisan2019}
+M. Trevisan, S. Traverso, E. Bassi, and M. Mellia, ``4 years of EU cookie law,'' \emph{PoPETs}, vol. 2019, no. 2, pp. 126--145, 2019.
+
+\bibitem{matte2020}
+C. Matte, N. Bielova, and C. Santos, ``Do cookie banners respect my choice?'' in \emph{Proc. IEEE S\&P}, 2020, pp. 791--809.
+
+\bibitem{anton2002}
+A. I. Ant\'on, J. B. Earp, and A. Reese, ``Analyzing web site privacy requirements using a privacy goal taxonomy,'' in \emph{Proc. IEEE RE}, 2002, pp. 605--612.
+
+\bibitem{wilson2016}
+S. Wilson et al., ``The creation and analysis of a website privacy policy corpus,'' in \emph{Proc. ACL}, 2016, pp. 1330--1340.
+
+\bibitem{harkous2018}
+H. Harkous et al., ``Polisis: Automated analysis and presentation of privacy policies using deep learning,'' in \emph{Proc. USENIX Security}, 2018, pp. 531--548.
+
+\bibitem{degeling2019}
+M. Degeling et al., ``We value your privacy ... now take some cookies,'' in \emph{Proc. NDSS}, 2019.
+
+\bibitem{lachaud2020}
+E. Lachaud, ``What GDPR tells about certification,'' \emph{Comput. Law Secur. Rev.}, vol. 38, Art. 105457, 2020.
+
+\bibitem{sanchez2021}
+D. S\'anchez, A. Viejo, and M. Batet, ``Automatic assessment of privacy policies under the GDPR,'' \emph{Appl. Sci.}, vol. 11, no. 4, Art. 1762, Feb. 2021.
+
+\bibitem{maass2017}
+M. Maass, P. Wichmann, H. Prid\"ohl, and D. Herrmann, ``PrivacyScore: Improving privacy and security via crowd-sourced benchmarks of websites,'' in \emph{Proc. APF}, Springer LNCS, vol. 10518, 2017, pp. 178--191.
+
+\bibitem{biryukov2016}
+A. Biryukov, D. Dinu, and D. Khovratovich, ``Argon2,'' in \emph{Proc. IEEE EuroS\&P}, 2016, pp. 292--302.
+
+\bibitem{krawczyk1997}
+H. Krawczyk, M. Bellare, and R. Canetti, ``HMAC,'' \emph{RFC 2104}, Feb. 1997.
+
+\bibitem{barth2008csrf}
+A. Barth, C. Jackson, and J. C. Mitchell, ``Robust defenses for cross-site request forgery,'' in \emph{Proc. ACM CCS}, 2008, pp. 75--88, doi: 10.1145/1455770.1455782.
+
+\bibitem{mitre_attck}
+MITRE Corporation, ``MITRE ATT\&CK: Exploit Public-Facing Application (T1190),'' 2024. [Online]. Available: \url{https://attack.mitre.org/techniques/T1190/}
+
+\bibitem{owasp_top10}
+OWASP Foundation, ``OWASP Top 10,'' 2021. [Online]. Available: \url{https://owasp.org/Top10/}
+
+% --- Added 2022–2025 Verified Literature (Item #4) ---
+\bibitem{bollinger2022}
+D. Bollinger, K. Kubicek, C. Cotrini, and D. Basin, ``Automating cookie consent and GDPR violation detection,'' in \emph{Proc. 31st USENIX Secur. Symp.}, 2022, pp. 2893--2910.
+
+\bibitem{chhetri2022}
+T. R. Chhetri, A. Kurteva, R. J. DeLong, R. Hilscher, K. Korte, and A. Fensel, ``Data protection by design tool for automated GDPR compliance verification based on semantically modeled informed consent,'' \emph{Sensors}, vol. 22, no. 7, Art. 2763, 2022, doi: 10.3390/s22072763.
+
+\bibitem{mazziotta2022}
+M. Mazziotta and A. Pareto, ``Composite indices construction: The performance interval approach,'' \emph{Soc. Indic. Res.}, vol. 161, no. 2, pp. 541--551, 2022, doi: 10.1007/s11205-020-02336-5.
+
+\bibitem{khandelwal2023}
+R. Khandelwal, A. Nayak, H. Harkous, and K. Fawaz, ``Automated cookie notice analysis and enforcement,'' in \emph{Proc. 32nd USENIX Secur. Symp.}, 2023, pp. 1109--1126.
+
+\bibitem{demir2024}
+N. Demir, T. Urban, N. Pohlmann, and C. Wressnegger, ``A large-scale study of cookie banner interaction tools and their impact on users' privacy,'' \emph{PoPETs}, vol. 2024, no. 1, pp. 5--20, 2024, doi: 10.56553/popets-2024-0002.
+
+\bibitem{bielova2024}
+N. Bielova, L. Litvine, A. Nguyen, M. Chammat, V. Toubiana, and E. Hary, ``The effect of design patterns on (present and future) cookie consent decisions,'' in \emph{Proc. 33rd USENIX Secur. Symp.}, 2024, pp. 2813--2830.
+
+\bibitem{bouhoula2024}
+A. Bouhoula, K. Kubicek, A. Zac, C. Cotrini, and D. Basin, ``Automated large-scale analysis of cookie notice compliance,'' in \emph{Proc. 33rd USENIX Secur. Symp.}, 2024, pp. 1723--1739.
+
+\bibitem{manandhar2024}
+S. Manandhar, K. Singh, and A. Nadkarni, ``Towards automated regulation analysis for effective privacy compliance,'' in \emph{Proc. NDSS Symp.}, 2024, doi: 10.14722/ndss.2024.24650.
+
+\bibitem{rodriguez2024}
+D. Rodriguez, I. Yang, J. M. Del Alamo, and N. Sadeh, ``Large language models: A new approach for privacy policy analysis at scale,'' \emph{Computing}, vol. 106, no. 12, pp. 3879--3903, 2024, doi: 10.1007/s00607-024-01331-9.
+
+\bibitem{bareh2024}
+C. K. Bareh, ``Reviewing the privacy implications of India's Digital Personal Data Protection Act (2023) from library contexts,'' \emph{DESIDOC J. Lib. Inf. Technol.}, vol. 44, no. 1, pp. 50--58, 2024, doi: 10.14429/djlit.44.1.18410.
+
+\bibitem{mariani2024}
+F. Mariani, M. Ciommi, and M. C. Recchioni, ``A new class of composite indicators: The penalized power mean,'' \emph{Eur. J. Oper. Res.}, vol. 317, no. 3, pp. 1015--1035, 2024, doi: 10.1016/j.ejor.2024.04.032.
+
+\bibitem{chanenson2025}
+J. Chanenson, M. Pickering, and N. Apthorpe, ``Automating Governing Knowledge Commons and Contextual Integrity (GKC-CI) privacy policy annotations with large language models,'' \emph{PoPETs}, vol. 2025, no. 2, pp. 280--308, 2025, doi: 10.56553/popets-2025-0062.
+
+\bibitem{xie2025}
+Q. Xie, K. Ramakrishnan, and F. Li, ``Evaluating privacy policies under modern privacy laws at scale: An LLM-based automated approach,'' in \emph{Proc. 34th USENIX Secur. Symp.}, 2025.
+
+\end{thebibliography}
+
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{author1.png}}]{Ramakanta Mohapatra}
+received the Masters in Computers, LL.B. degree and the Postgraduate Diploma in Cyber Law and Cyber Forensics from the National Law School of India University (NLSIU), Bengaluru. He completed the Executive MBA programme at the Indian Institute of Management Bangalore (IIMB). He is currently pursuing the Ph.D. degree with the PESU Centre for Information Security, Forensics and Cyber Resilience (C-ISFCR), Department of Computer Science and Engineering, PES University, Bengaluru, India, where he also serves as Adjunct Faculty for Data Privacy and Cyber Law in the Executive M.Tech. programme.
+
+He has over 30 years of global enterprise experience in data protection, cybersecurity and governance with Tata Consultancy Services, Infosys, EdgeVerve and SISA, where he was Vice President and Global Head of Data Protection and Governance, serving more than 145 customers worldwide. He currently serves as a Strategic Advisor on privacy, cybersecurity and AI governance. His research interests include privacy engineering, privacy-by-design, regulatory compliance automation, multi-criteria decision modeling in information security, and AI governance frameworks.
+
+Mr. Mohapatra holds the FIP, CIPP/E and CIPM credentials from the International Association of Privacy Professionals (IAPP) and is a Certified Independent Director (IICA). He was named India's Data Privacy Leader of the Year 2023 by the Data Security Council of India (DSCI), NASSCOM.
+\end{IEEEbiography}
+
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{author2.png}}]{Sapna Vikram Mewundi}
+received the B.E. degree in Electronics and Instrumentation from B.V.B. College of Engineering and Technology, Hubli (VTU), in 2004, the M.Tech. degree in Computer Science and Engineering from VTU in 2006, and the Ph.D. degree in Computer Science and Engineering with interdisciplinary research in Biotechnology from PES University in 2021. She is currently an Associate Professor with the Department of Computer Science and Engineering, PES University, Bengaluru, India, and a member of the PESU Centre for Information Security, Forensics and Cyber Resilience (C-ISFCR).
+
+With over 15 years of teaching and research experience across institutions including DSU Bangalore, MITCOE Pune, and DSCE Bangalore, her research interests include digital forensics, computational biology, bioinformatics, artificial intelligence, and computer networks. She is a Life Member of the Computer Society of India (CSI), Bangalore Chapter.
+\end{IEEEbiography}
+
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{author3.png}}]{Prasad B. Honnavalli}
+received the B.E. degree from UVCE, Bangalore University, and the MBA degree from the University of Melbourne, Australia. He is currently a Professor with the Department of Computer Science and Engineering, PES University, Bengaluru, India, and serves as the Director of both the PESU Centre for Information Security, Forensics and Cyber Resilience (C-ISFCR) and the PESU Centre for Internet of Things (C-IoT).
+
+Prof. Honnavalli holds the GIAC Strategic Planning, Policy, and Leadership (GSTRT) certification from the SANS Institute. He leads teaching, research, executive education, and industry partnerships across information security, networks, and IoT, mentoring approximately 20 faculty across the two centres. His research interests span network and cloud security, software and web security, mobile application security, cryptography and blockchain, IoT, SCADA, and Industry 4.0. He brings extensive industry consulting experience including CIO advisory, technology due diligence, and programme governance for large-scale system integrations with Global 200 clients across fintech, manufacturing, transport, and government sectors.
+\end{IEEEbiography}
+
+\EOD
+
+\end{document}

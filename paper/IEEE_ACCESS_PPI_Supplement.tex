@@ -1,0 +1,209 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.6in]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{amsmath,bm}
+\usepackage{url}
+\usepackage{hyperref}
+
+\title{\textbf{Supplementary Material:}\\Beyond Compensatory Averaging: A Pre-Fusion Statutory-Gated Privacy Protection Index}
+\author{Ramakanta Mohapatra, Sapna Vikram Mewundi, and Prasad B. Honnavalli\\
+\small PESU Centre for Information Security, Forensics and Cyber Resilience (C-ISFCR),\\
+\small PES University, Bengaluru 560085, India}
+\date{Version 2026.12-v3}
+
+\begin{document}
+\maketitle
+
+This supplement accompanies the revised manuscript and provides: (S1) the 14-module dashboard inventory, (S2) automated test-suite results, (S3) single-request prototype latency timings, (S4) deployment engineering lessons, (S5) the complete 97-parameter $L, I, \omega$ control catalogue extracted directly from \texttt{index\_service.py} and \texttt{tom\_questions.py}, and (S6) the proposed TOM v2 graded-exposure control expansion guide (minimum 4--5 controls per domain).
+
+\section*{S1. Presentation-Tier Analytics Modules (14 Modules)}
+\begin{table}[h]
+\centering\scriptsize
+\begin{tabularx}{\columnwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{ID} & \textbf{Module} & \textbf{Function / Library} \\
+\midrule
+$M_{01}$ & Composite Gauge & Final PPI (0--95), L1--L5 band, gate badge (Recharts) \\
+$M_{02}$ & Dual-Channel Bar & Org.\ (60\%) vs.\ Tech.\ (40\%) split (Recharts) \\
+$M_{03}$ & Domain Radar & Eight-domain maturity ($D_{01}$--$D_{08}$, Recharts) \\
+$M_{04}$ & Risk Heatmap & Exposure $\times$ Impact matrix (SVG/CSS Grid) \\
+$M_{05}$ & Pre-Fusion Gate Alert & $\Theta$ status, $G_i$, failed rules (Tailwind) \\
+$M_{06}$ & Domain Weights Bar & Baseline domain weight distribution (Recharts) \\
+$M_{07}$ & WRI Summary Card & HTTP security headers and TLS (Lucide) \\
+$M_{08}$ & Cookie Profiler & Flag hygiene and 3P tracking (Recharts Pie) \\
+$M_{09}$ & SRI Breakdown & Open ports, TLS, OS/web lifecycle (DataGrid) \\
+$M_{10}$ & PNI Verdict Cards & 18 verdicts from $N_{01}$--$N_{29}$ (React) \\
+$M_{11}$ & Longitudinal Trend & Snapshot progression over time (Recharts) \\
+$M_{12}$ & Risk Histogram & Finding counts by domain (Recharts) \\
+$M_{13}$ & Explainer Modal & Template-based variance summaries (React) \\
+$M_{14}$ & HTML Audit Report & Portable standalone report export (DOM/Blob) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section*{S2. Automated Verification Matrix}
+\begin{table}[h]
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}Xcr@{}}
+\toprule
+\textbf{Subsystem} & \textbf{Harness} & \textbf{N} & \textbf{Result} \\
+\midrule
+Backend API/Score (v2) & \texttt{pytest-asyncio} & 391 & 391/391 \\
+Pure Engine (v3*) & \texttt{pytest --noconftest} & 72 & 72/72 \\
+Frontend UI & \texttt{vitest} + RTL & 37 & 37/37 \\
+Types / Build & \texttt{tsc} / Vite & -- & 0 Err. \\
+Auth/SSRF/CSRF & Custom E2E & 14/8/4 & Pass \\
+HMAC Callback (v3) & Direct async & 4 & Pass \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\noindent\scriptsize *Covers pre-fusion $G_i=\min(S_i^{\text{org}}, S_i^{\text{tech}})$, hard \emph{Undetermined} enforcement, $D_{01}$ mandatory gating, SDF-only DPO / Sec.~9 children's scope, skip-logic retention ($50.0$ vs.\ $62.5$), and graded exposure $\{0, 0.25, 0.5, 0.75, 1\}$. Full async DB/Redis suite re-run requires dev dependencies (\texttt{fakeredis}).
+
+\section*{S3. Single-Request Latency Profiling}
+\begin{table}[h]
+\centering\scriptsize
+\begin{tabular}{lcc}
+\toprule
+\textbf{Operation} & \textbf{Mean $\pm$ Std (ms)} & \textbf{1 / Mean Lat.} \\
+\midrule
+PPI Aggregation & $0.42 \pm 0.08$ & 2,380 ops/s \\
+Questionnaire Save & $8.12 \pm 1.20$ & 123 ops/s \\
+Token Generation & $0.09 \pm 0.02$ & 11,100 ops/s \\
+Host IP Resolution & $14.50 \pm 3.10$ & 68 ops/s \\
+HTML Report Gen. & $18.40 \pm 2.40$ & 54 ops/s \\
+Auth (Argon2id) & $182.00 \pm 12.50$ & 5.5 ops/s \\
+\bottomrule
+\end{tabular}
+\end{table}
+\noindent\scriptsize Single-request prototype timings (not concurrent load tests; host CPU/RAM/OS specs were not logged). Concurrent benchmarking (e.g., k6/Locust) on documented hardware is future work.
+
+\section*{S4. Deployment Engineering Lessons}
+\begin{enumerate}\scriptsize
+  \item \textbf{PostgreSQL Pooler Lifecycle:} Idle PgBouncer sockets close after 60--120\,s (\texttt{DBAPIError}); setting \texttt{pool\_recycle=300} and \texttt{pool\_pre\_ping=True} prevents stale-socket failures.
+  \item \textbf{Cross-Device Session Revocation:} Password resets invoke \texttt{delete\_all\_for\_user()} to terminate secondary Redis sessions immediately.
+  \item \textbf{Tenant Scoping:} Scoping records to \texttt{organization\_id} (not \texttt{user\_id}) enables collaborative multi-assessor dashboards.
+  \item \textbf{Actionable Gate Ordering:} Displaying $G_i$ blockers before discretionary perimeter metrics prioritizes statutory remediation.
+\end{enumerate}
+
+\section*{S5. TOM v2 Graded-Exposure Expansion (Target Spec)}
+Current prototype responses ($n=48$, single tenant) used binary Yes/No answers over 26 scored OMI controls (with $D_{02}, D_{05}, D_{06}, D_{08}$ holding only 1 control each). Under the revised TOM v2 specification: (i) every domain contains \textbf{at least 4--5 organizational controls} (expanding $D_{02}$: access, correction, erasure, consent withdrawal, grievance; $D_{05}$: schedule, automated purge, backups, legal holds; $D_{06}$: validation, user update workflow, periodic audit, third-party sync; $D_{08}$: negative-list check, transfer register, contracts, risk assessment); (ii) each control uses a \textbf{5-level graded exposure scale} $E \in \{0.00, 0.25, 0.50, 0.75, 1.00\}$; and (iii) existing binary responses must be re-administered before empirical reporting. Breach handling is consolidated strictly under $D_{07}$ (Accountability; DPDP Sec.~8(6), Rule~7).
+
+\onecolumn
+\section*{S6. Complete Control Catalogue ($L, I, \omega$, 97 Parameters)}
+\noindent\footnotesize\textit{Provenance note:} Likelihood ($L \in \{1..5\}$), Impact ($I \in \{1..5\}$), and relative weights ($\omega$) were transcribed from the research group's internal assessment workbook into \texttt{index\_service.py} and \texttt{tom\_questions.py} (91 domain-mapped controls + 6 untagged scan-metadata parameters marked ``--''). Normalized weights $\omega_{\text{norm}}$ sum to $1.000$ within each stream.
+\setlength{\tabcolsep}{4pt}
+\scriptsize
+\begin{longtable}{@{}llcccrr@{}}
+\toprule
+\textbf{Stream} & \textbf{Parameter / Control} & \textbf{Domain} & $\bm{L}$ & $\bm{I}$ & $\bm{\omega}$ & $\bm{\omega_{\text{norm}}}$ \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Stream} & \textbf{Parameter / Control} & \textbf{Domain} & $\bm{L}$ & $\bm{I}$ & $\bm{\omega}$ & $\bm{\omega_{\text{norm}}}$ \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+WRI & \texttt{Tls} & D04 & 3 & 5 & 0.1200 & 0.1200 \\
+WRI & \texttt{https} & D04 & 4 & 5 & 0.1200 & 0.1200 \\
+WRI & \texttt{headers\_score} & D04 & 4 & 4 & 0.0800 & 0.0800 \\
+WRI & \texttt{headers} & D04 & 3 & 4 & 0.0800 & 0.0800 \\
+WRI & \texttt{total\_fields} & D01 & 4 & 3 & 0.0500 & 0.0500 \\
+WRI & \texttt{pii\_fields} & D01 & 4 & 4 & 0.1000 & 0.1000 \\
+WRI & \texttt{sensitive\_fields} & D01 & 4 & 5 & 0.1500 & 0.1500 \\
+WRI & \texttt{categories} & D01 & 3 & 4 & 0.0500 & 0.0500 \\
+WRI & \texttt{form\_flags} & D04 & 3 & 4 & 0.1000 & 0.1000 \\
+WRI & \texttt{scripts} & D08 & 4 & 4 & 0.0500 & 0.0500 \\
+WRI & \texttt{worst\_severity} & D04 & 3 & 4 & 0.1000 & 0.1000 \\
+CRI & \texttt{Mode} & -- & 3 & 3 & 0.0500 & 0.0500 \\
+CRI & \texttt{cookie\_secure} & D04 & 3 & 4 & 0.1500 & 0.1500 \\
+CRI & \texttt{cookie\_http\_only} & D04 & 3 & 5 & 0.1000 & 0.1000 \\
+CRI & \texttt{cookie\_same\_site} & D04 & 3 & 4 & 0.1000 & 0.1000 \\
+CRI & \texttt{Flag (Types)} & D04 & 3 & 4 & 0.1000 & 0.1000 \\
+CRI & \texttt{Consent\_Banner\_found} & D03 & 4 & 4 & 0.1000 & 0.1000 \\
+CRI & \texttt{Retention\_Period} & D05 & 4 & 4 & 0.0500 & 0.0500 \\
+CRI & \texttt{cookie\_count} & D01 & 3 & 3 & 0.0500 & 0.0500 \\
+CRI & \texttt{Tier-Counts} & D01 & 3 & 4 & 0.1000 & 0.1000 \\
+CRI & \texttt{3rd\_Party} & D08 & 4 & 4 & 0.1500 & 0.1500 \\
+CRI & \texttt{Category} & D01 & 4 & 4 & 0.0500 & 0.0500 \\
+SRI & \texttt{token\_used} & -- & 2 & 5 & 0.0100 & 0.0100 \\
+SRI & \texttt{target\_host} & -- & 2 & 3 & 0.0100 & 0.0100 \\
+SRI & \texttt{target\_port} & D04 & 4 & 5 & 0.0500 & 0.0500 \\
+SRI & \texttt{os\_name} & -- & 3 & 3 & 0.0200 & 0.0200 \\
+SRI & \texttt{os\_version} & D04 & 4 & 5 & 0.0600 & 0.0600 \\
+SRI & \texttt{os\_pretty} & -- & 2 & 3 & 0.0100 & 0.0100 \\
+SRI & \texttt{web\_server\_name} & -- & 3 & 3 & 0.0200 & 0.0200 \\
+SRI & \texttt{web\_server\_version} & D04 & 4 & 5 & 0.0500 & 0.0500 \\
+SRI & \texttt{ssl\_enabled} & D04 & 4 & 5 & 0.0700 & 0.0700 \\
+SRI & \texttt{cert\_expiry} & D04 & 4 & 4 & 0.0400 & 0.0400 \\
+SRI & \texttt{cert\_issuer} & D04 & 2 & 3 & 0.0100 & 0.0100 \\
+SRI & \texttt{cert\_subject} & D04 & 3 & 4 & 0.0200 & 0.0200 \\
+SRI & \texttt{tls\_versions\_supported} & D04 & 5 & 5 & 0.0800 & 0.0800 \\
+SRI & \texttt{hsts\_present} & D04 & 4 & 4 & 0.0400 & 0.0400 \\
+SRI & \texttt{hsts\_value} & D04 & 3 & 4 & 0.0300 & 0.0300 \\
+SRI & \texttt{csp\_present} & D04 & 4 & 4 & 0.0500 & 0.0500 \\
+SRI & \texttt{csp\_value} & D04 & 4 & 5 & 0.0500 & 0.0500 \\
+SRI & \texttt{x\_frame\_options\_present} & D04 & 3 & 3 & 0.0200 & 0.0200 \\
+SRI & \texttt{x\_frame\_options\_value} & D04 & 3 & 3 & 0.0200 & 0.0200 \\
+SRI & \texttt{x\_content\_type\_options\_present} & D04 & 3 & 3 & 0.0200 & 0.0200 \\
+SRI & \texttt{x\_content\_type\_options\_value} & D04 & 3 & 3 & 0.0100 & 0.0100 \\
+SRI & \texttt{referrer\_policy\_present} & D04 & 3 & 3 & 0.0200 & 0.0200 \\
+SRI & \texttt{referrer\_policy\_value} & D04 & 3 & 4 & 0.0200 & 0.0200 \\
+SRI & \texttt{permissions\_policy\_present} & D04 & 3 & 3 & 0.0200 & 0.0200 \\
+SRI & \texttt{permissions\_policy\_value} & D04 & 3 & 4 & 0.0300 & 0.0300 \\
+SRI & \texttt{x\_xss\_protection\_present} & D04 & 2 & 2 & 0.0100 & 0.0100 \\
+SRI & \texttt{x\_xss\_protection\_value} & D04 & 2 & 2 & 0.0100 & 0.0100 \\
+SRI & \texttt{cookie\_secure} & D04 & 4 & 5 & 0.0300 & 0.0300 \\
+SRI & \texttt{cookie\_http\_only} & D04 & 4 & 5 & 0.0400 & 0.0400 \\
+SRI & \texttt{cookie\_same\_site} & D04 & 4 & 4 & 0.0300 & 0.0300 \\
+SRI & \texttt{open\_ports} & D04 & 5 & 5 & 0.1000 & 0.1000 \\
+PNI & \texttt{Privacy Notice Found} & D03 & 3 & 5 & 0.0700 & 0.0700 \\
+PNI & \texttt{Privacy Notice Accessibility} & D03 & 3 & 4 & 0.0400 & 0.0400 \\
+PNI & \texttt{Notice Version / Date} & D03 & 3 & 4 & 0.0300 & 0.0300 \\
+PNI & \texttt{Legal Basis / Processing Ground} & D01 & 4 & 5 & 0.0700 & 0.0700 \\
+PNI & \texttt{Purpose of Processing} & D01 & 4 & 5 & 0.0700 & 0.0700 \\
+PNI & \texttt{Categories of Personal Data} & D01 & 4 & 4 & 0.0700 & 0.0700 \\
+PNI & \texttt{Data Subject / Individual Rights} & D02 & 4 & 5 & 0.0800 & 0.0800 \\
+PNI & \texttt{Data Retention Information} & D05 & 4 & 4 & 0.0500 & 0.0500 \\
+PNI & \texttt{Third-Party / Data Sharing Disclosure} & D08 & 4 & 5 & 0.0800 & 0.0800 \\
+PNI & \texttt{International / Cross-Border Transfer Disclosure} & D08 & 3 & 5 & 0.0400 & 0.0400 \\
+PNI & \texttt{Consent Banner / CMP Detected} & D03 & 4 & 5 & 0.0600 & 0.0600 \\
+PNI & \texttt{Granular Consent} & D02 & 4 & 5 & 0.0500 & 0.0500 \\
+PNI & \texttt{Explicit / Affirmative Consent} & D03 & 4 & 5 & 0.0500 & 0.0500 \\
+PNI & \texttt{Reject / Decline Option} & D02 & 4 & 4 & 0.0500 & 0.0500 \\
+PNI & \texttt{Consent Withdrawal / Preference Management} & D02 & 4 & 4 & 0.0500 & 0.0500 \\
+PNI & \texttt{DPO Point of contact and Process} & D07 & 3 & 4 & 0.0400 & 0.0400 \\
+PNI & \texttt{Cookie / Tracker-Notice Consistency} & D03 & 4 & 5 & 0.0500 & 0.0500 \\
+PNI & \texttt{Children / Age-related Controls} & D01 & 3 & 5 & 0.0500 & 0.0500 \\
+OMI & \texttt{\#1} & D01 & 5 & 5 & 6.0000 & 0.0600 \\
+OMI & \texttt{\#2} & D01 & 4 & 5 & 5.0000 & 0.0500 \\
+OMI & \texttt{\#3} & D01 & 4 & 5 & 4.0000 & 0.0400 \\
+OMI & \texttt{\#4} & D01 & 4 & 5 & 4.0000 & 0.0400 \\
+OMI & \texttt{\#5} & D05 & 4 & 5 & 4.0000 & 0.0400 \\
+OMI & \texttt{\#6} & D02 & 5 & 5 & 5.0000 & 0.0500 \\
+OMI & \texttt{\#7} & D04 & 4 & 5 & 4.0000 & 0.0400 \\
+OMI & \texttt{\#8} & D04 & 4 & 5 & 5.0000 & 0.0500 \\
+OMI & \texttt{\#9} & D04 & 2 & 3 & 2.0000 & 0.0200 \\
+OMI & \texttt{\#10} & D08 & 4 & 4 & 5.0000 & 0.0500 \\
+OMI & \texttt{\#11} & D07 & 4 & 4 & 3.0000 & 0.0300 \\
+OMI & \texttt{\#12} & D07 & 4 & 3 & 3.0000 & 0.0300 \\
+OMI & \texttt{\#13} & D07 & 3 & 4 & 2.0000 & 0.0200 \\
+OMI & \texttt{\#14} & D04 & 4 & 5 & 5.0000 & 0.0500 \\
+OMI & \texttt{\#15} & D03 & 5 & 5 & 5.0000 & 0.0500 \\
+OMI & \texttt{\#16} & D03 & 4 & 4 & 4.0000 & 0.0400 \\
+OMI & \texttt{\#17} & D03 & 3 & 4 & 1.0000 & 0.0100 \\
+OMI & \texttt{\#18} & D07 & 4 & 4 & 2.0000 & 0.0200 \\
+OMI & \texttt{\#19} & D07 & 4 & 5 & 4.0000 & 0.0400 \\
+OMI & \texttt{\#20} & D07 & 4 & 4 & 3.0000 & 0.0300 \\
+OMI & \texttt{\#21} & D06 & 3 & 4 & 3.0000 & 0.0300 \\
+OMI & \texttt{\#22} & D07 & 4 & 4 & 3.0000 & 0.0300 \\
+OMI & \texttt{\#23} & D07 & 4 & 5 & 5.0000 & 0.0500 \\
+OMI & \texttt{\#24} & D07 & 4 & 4 & 5.0000 & 0.0500 \\
+OMI & \texttt{\#25} & D07 & 4 & 4 & 4.0000 & 0.0400 \\
+OMI & \texttt{\#26} & D03 & 4 & 4 & 4.0000 & 0.0400 \\
+\end{longtable}
+
+\end{document}
